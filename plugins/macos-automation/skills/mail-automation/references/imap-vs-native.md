@@ -1,39 +1,39 @@
-# IMAP vs Native Mail Automation
+# IMAP vs native Mail automation
 
 When to use IMAP/SMTP libraries vs JXA for Apple Mail automation.
 
-## Decision Matrix
+## Decision matrix
 
 | Use Case | Recommended Approach | Reason |
 |----------|---------------------|---------|
-| Mail.app configured, interactive workflows | JXA ✅ | Direct access, drafts visible |
-| Server-only, no Mail.app | IMAP/SMTP ✅ | No Mail.app needed |
-| Headless automation (servers) | IMAP/SMTP ✅ | No GUI required |
-| Draft creation with user review | JXA ✅ | Shows in Mail.app |
-| Bulk processing (100+ messages) | IMAP ✅ | More efficient |
+| Mail.app configured, interactive workflows | JXA | Direct access, drafts visible |
+| Server-only, no Mail.app | IMAP/SMTP | No Mail.app needed |
+| Headless automation (servers) | IMAP/SMTP | No GUI required |
+| Draft creation with user review | JXA | Shows in Mail.app |
+| Bulk processing (100+ messages) | IMAP | More efficient |
 | Multiple mailboxes/folders | Both work | JXA easier if Mail configured |
-| Gmail-specific features (labels) | IMAP ✅ | Direct API access |
-| Exchange/Outlook features | IMAP/EWS ✅ | Better protocol support |
+| Gmail-specific features (labels) | IMAP | Direct API access |
+| Exchange/Outlook features | IMAP/EWS | Better protocol support |
 
-## JXA (Native Mail Automation)
+## JXA (native Mail automation)
 
 ### Advantages
 
-✅ **No configuration** - Uses existing Mail.app setup
-✅ **User-friendly** - Drafts appear in Mail.app UI
-✅ **Account agnostic** - Works with any account Mail supports
-✅ **Rich features** - Flags, rules, mailboxes all accessible
-✅ **Simple code** - No protocol knowledge required
+- **No configuration**: Uses the existing Mail.app setup.
+- **User review**: Drafts appear in Mail.app.
+- **Account agnostic**: Works with any account supported by Mail.
+- **Mail features**: Flags, rules, and mailboxes are accessible.
+- **Simple code**: Requires no protocol handling.
 
 ### Disadvantages
 
-❌ **Requires Mail.app** - Must be installed and running
-❌ **macOS only** - Not portable to other platforms
-❌ **UI dependencies** - Can be affected by Mail.app state
-❌ **Performance** - Slower for bulk operations
-❌ **Limited filtering** - Basic filtering only
+- **Requires Mail.app**: Mail must be installed and running.
+- **macOS only**: Not portable to other platforms.
+- **UI dependency**: Mail.app state can affect behavior.
+- **Bulk performance**: Slower for large jobs.
+- **Limited filtering**: Supports only basic filters.
 
-### Best For:
+### Best for:
 
 - Personal automation on macOS
 - Integration with other macOS apps (Calendar, Notes)
@@ -50,26 +50,26 @@ const unread = await mail.getUnreadCount()
 const messages = await mail.getRecentMessages(10)
 ```
 
-## IMAP/SMTP Libraries
+## IMAP/SMTP libraries
 
 ### Advantages
 
-✅ **Platform independent** - Works on any OS
-✅ **No GUI needed** - Headless automation
-✅ **Direct server access** - Faster bulk operations
-✅ **Advanced filtering** - Server-side search
-✅ **More control** - Lower-level protocol access
-✅ **Gmail labels, etc** - Provider-specific features
+- **Platform independent**: Works on any operating system.
+- **No GUI**: Supports headless automation.
+- **Direct server access**: Faster for bulk operations.
+- **Advanced filtering**: Uses server-side search.
+- **Protocol control**: Exposes lower-level behavior.
+- **Provider features**: Can access Gmail labels and similar features.
 
 ### Disadvantages
 
-❌ **Manual configuration** - Requires server details, credentials
-❌ **Protocol complexity** - Need to understand IMAP/SMTP
-❌ **App-specific passwords** - Gmail/Outlook require special setup
-❌ **No UI integration** - Drafts don't appear in Mail.app
-❌ **Account-specific** - Each account needs separate config
+- **Manual configuration**: Requires server details and credentials.
+- **Protocol complexity**: Requires IMAP and SMTP knowledge.
+- **App-specific passwords**: Gmail and Outlook may need special setup.
+- **No Mail UI integration**: Drafts do not appear in Mail.app.
+- **Per-account setup**: Each account needs its own configuration.
 
-### Best For:
+### Best for:
 
 - Server-based automation
 - High-volume processing
@@ -97,7 +97,7 @@ await client.connect()
 const messages = await client.fetch('1:10', { envelope: true })
 ```
 
-## Hybrid Approach
+## Hybrid approach
 
 Combine both for best results:
 
@@ -142,7 +142,7 @@ export class EmailService {
 }
 ```
 
-## Provider-Specific Considerations
+## Provider-specific considerations
 
 ### Gmail
 
@@ -174,7 +174,7 @@ const gmail = new ImapFlow({
 
 **JXA preferred:**
 - Already configured in Mail.app on macOS
-- No additional setup needed
+- No extra setup needed
 - Better integration
 
 **IMAP if needed:**
@@ -190,7 +190,7 @@ const icloud = new ImapFlow({
 })
 ```
 
-### Microsoft 365 / Outlook
+### Microsoft 365 / outlook
 
 **IMAP limitations:**
 - Some features require EWS (Exchange Web Services)
@@ -203,9 +203,9 @@ const icloud = new ImapFlow({
 **OAuth2 consideration:**
 Both JXA and IMAP can use OAuth2 tokens for authentication.
 
-## Performance Comparison
+## Performance comparison
 
-### Small Operations (< 20 messages)
+### Small operations (< 20 messages)
 
 | Operation | JXA | IMAP |
 |-----------|-----|------|
@@ -215,7 +215,7 @@ Both JXA and IMAP can use OAuth2 tokens for authentication.
 
 *IMAP doesn't show drafts in Mail.app
 
-### Bulk Operations (100+ messages)
+### Bulk operations (100+ messages)
 
 | Operation | JXA | IMAP |
 |-----------|-----|------|
@@ -225,7 +225,7 @@ Both JXA and IMAP can use OAuth2 tokens for authentication.
 
 **Conclusion:** IMAP wins for bulk operations, JXA sufficient for small tasks.
 
-## Migration Path
+## Migration path
 
 ### Starting with JXA:
 
@@ -235,7 +235,7 @@ const mail = new MailClient()
 const messages = await mail.getRecentMessages()
 ```
 
-### Adding IMAP Later:
+### Adding IMAP later:
 
 ```typescript
 // Phase 2: Add IMAP for specific operations
@@ -248,9 +248,9 @@ class EmailService {
 }
 ```
 
-## Code Examples
+## Code examples
 
-### JXA-Only Pattern
+### JXA-only pattern
 
 ```typescript
 // Simple, works with existing Mail.app config
@@ -269,7 +269,7 @@ if (await mail.isRunning()) {
 }
 ```
 
-### IMAP-Only Pattern
+### IMAP-only pattern
 
 ```typescript
 // More configuration, but platform-independent
@@ -300,7 +300,7 @@ for await (const msg of messages) {
 await client.logout()
 ```
 
-### Hybrid Pattern
+### Hybrid pattern
 
 ```typescript
 // Best of both worlds
@@ -351,7 +351,7 @@ class EmailAutomation {
 - Flexible requirements
 - Best user experience (JXA) with fallback reliability (IMAP)
 
-## Further Reading
+## Further reading
 
 - [ImapFlow Documentation](https://imapflow.com/)
 - [Nodemailer Documentation](https://nodemailer.com/)

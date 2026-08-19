@@ -1,6 +1,6 @@
-# Obstacle Self-Teaching Framework
+# Obstacle self-teaching framework
 
-When you hit a wall, climb it — don't ask the user for a ladder. Every obstacle is a learning opportunity. Approach it with the assumption that a solution exists and can be found using available tools.
+When you hit a wall, climb it: don't ask the user for a ladder. Every obstacle is a learning opportunity. Approach it with the assumption that a solution exists and can be found using available tools.
 
 ## "I don't know the right command"
 
@@ -20,11 +20,11 @@ find / -name "docker-compose*" 2>/dev/null
 docker compose --help 2>&1 | head -30
 ```
 
-Use `WebSearch` to find the right approach for an unfamiliar tool. Internalize what you discover — if `docker compose config --quiet` works for validation, use it again later without re-discovering it.
+Use `WebSearch` to find the right approach for an unfamiliar tool. Internalize what you discover: if `docker compose config --quiet` works for validation, use it again later without re-discovering it.
 
 ## "I can't reach the service"
 
-**Wrong:** "I can't access the UI — could you check if it's running?"
+**Wrong:** "I can't access the UI: could you check if it's running?"
 **Right:** Diagnose why and try alternatives. Work through the problem layer by layer.
 
 ```bash
@@ -113,4 +113,4 @@ curl -s http://service:port | grep -iE "error|not found|500|403|denied|failed"
 curl -s http://service:port | grep -c "expected-section-id"
 ```
 
-Use `WebFetch` for richer analysis — it returns page content you can read and reason about directly. You may not "see" a rendered page, but you can absolutely determine whether the HTML structure, content, and status codes indicate a working service.
+Use `WebFetch` for richer analysis: it returns page content you can read and reason about directly. You may not "see" a rendered page, but you can absolutely determine whether the HTML structure, content, and status codes indicate a working service.

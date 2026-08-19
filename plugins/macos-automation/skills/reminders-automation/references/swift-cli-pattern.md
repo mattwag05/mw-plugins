@@ -1,6 +1,6 @@
-# Swift CLI Pattern for macOS Automation
+# Swift CLI pattern for macOS automation
 
-## When to Use
+## When to use
 
 Use Swift CLIs when:
 - JXA/AppleScript support is insufficient (e.g., Reminders)
@@ -8,7 +8,7 @@ Use Swift CLIs when:
 - Performance-critical operations
 - Complex native API access required
 
-## Basic Structure
+## Basic structure
 
 ```swift
 import Foundation
@@ -31,7 +31,7 @@ swift build -c release
 .build/release/my-cli
 ```
 
-## TypeScript Integration
+## TypeScript integration
 
 ```typescript
 async function runSwiftCLI<T>(cliPath: string): Promise<T> {
@@ -44,7 +44,7 @@ async function runSwiftCLI<T>(cliPath: string): Promise<T> {
 }
 ```
 
-## Best Practices
+## Best practices
 
 - Always output JSON for easy parsing
 - Handle permissions gracefully

@@ -1,10 +1,11 @@
 ---
 name: calendar-automation
-description: This skill should be used when the user asks to "automate Calendar", "read calendar events", "create calendar events", "check today's schedule", "find meetings", "add appointments", "access calendars programmatically", or mentions Calendar.app automation, event scripting, or macOS calendar workflows.
-version: 1.0.0
+description: Use when the user asks to "automate Calendar", "read calendar events", "create calendar events", "check today's schedule", "find meetings", "add appointments", "access calendars programmatically", or mentions Calendar.app automation, event scripting, or macOS calendar workflows.
+metadata:
+  version: "1.0.0"
 ---
 
-# Calendar.app Automation
+# Calendar.app automation
 
 Automate Calendar.app using JXA for reading, creating, and managing calendar events programmatically.
 
@@ -19,17 +20,17 @@ Calendar.app provides scripting support for event management via JXA. Use this s
 - **Calendar.app running** for most operations
 - **macos-automation-core** loaded for `runJXA<T>()` pattern
 
-## Core Capabilities
+## Core capabilities
 
 | Category | Operations | JXA Support |
 |----------|------------|-------------|
-| Reading | Access calendars, read events, check properties | ✅ Full |
-| Creating | Create events, set times, add attendees | ✅ Full |
-| Updating | Modify events, change times, update details | ✅ Full |
-| Searching | Filter by date, calendar, title | ✅ Full |
-| Calendars | List calendars, access properties | ✅ Full |
+| Reading | Access calendars, read events, check properties | Yes Full |
+| Creating | Create events, set times, add attendees | Yes Full |
+| Updating | Modify events, change times, update details | Yes Full |
+| Searching | Filter by date, calendar, title | Yes Full |
+| Calendars | List calendars, access properties | Yes Full |
 
-## Quick Reference
+## Quick reference
 
 | Task | JXA Pattern |
 |------|-------------|
@@ -43,7 +44,7 @@ Calendar.app provides scripting support for event management via JXA. Use this s
 | Get location | `event.location()` |
 | Create event | `Calendar.Event({...})` |
 
-## TypeScript Integration
+## TypeScript integration
 
 ```typescript
 interface CalendarEvent {
@@ -83,9 +84,9 @@ async function getTodayEvents(): Promise<CalendarEvent[]> {
 }
 ```
 
-## Common Patterns
+## Common patterns
 
-### Get Today's Events
+### Get today's events
 
 ```typescript
 async function getTodaysSchedule(): Promise<CalendarEvent[]> {
@@ -123,7 +124,7 @@ async function getTodaysSchedule(): Promise<CalendarEvent[]> {
 }
 ```
 
-### Create Event
+### Create event
 
 ```typescript
 async function createEvent(
@@ -149,7 +150,7 @@ async function createEvent(
 }
 ```
 
-### Search Events
+### Search events
 
 ```typescript
 async function findMeetings(searchTerm: string): Promise<CalendarEvent[]> {
@@ -174,7 +175,7 @@ async function findMeetings(searchTerm: string): Promise<CalendarEvent[]> {
 }
 ```
 
-## Error Handling
+## Error handling
 
 Common errors and solutions:
 
@@ -193,16 +194,16 @@ Grant calendar access in System Settings → Privacy & Security → Calendars
 
 ## Limitations
 
-### EventKit Restrictions
+### EventKit restrictions
 
 Some operations require EventKit (Swift CLI) instead of JXA:
-- ❌ Complex recurrence rules
-- ❌ Alarms with sound
-- ❌ Some attendee operations
+- No Complex recurrence rules
+- No Alarms with sound
+- No Some attendee operations
 
 For most use cases, JXA is sufficient. See `references/eventkit-limitations.md` for details.
 
-## Additional Resources
+## Additional resources
 
 - **calendar-scripting-dictionary.md** - Complete API reference
 - **eventkit-limitations.md** - What requires EventKit

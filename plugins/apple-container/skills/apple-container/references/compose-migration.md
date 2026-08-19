@@ -1,11 +1,11 @@
-# Docker Compose → Apple Container migration playbook
+# Docker Compose → Apple container migration playbook
 
 Apple Container has **no `docker compose`**. A Compose project becomes a **bring-up script** that
 issues `container` commands. Most of the work is mechanical; the two real puzzles are **service
 discovery** (Compose's automatic name DNS) and **lifecycle** (no `--restart`, no healthcheck-gated
 `depends_on`). This playbook solves both, grounded in the upstream docs.
 
-## Step 0 — one-time: enable service discovery by name
+## Step 0: one-time: enable service discovery by name
 
 Compose lets `web` reach `db` at the bare hostname `db`. Apple Container has an **embedded DNS
 service**, but you must configure a domain. Pick a domain (e.g. `test`) once:
@@ -39,9 +39,9 @@ to `db.test`. (Networks + name DNS require **macOS 26**; see the gaps section.)
 | `volumes: [./src:/app]` (bind) | `-v "$PWD/src:/app"` |
 | `networks:` | `container network create <net>` (macOS 26), then `--network <net>` |
 | service-name DNS (`db`) | `--name db` + a `[dns] domain` + `--dns-search <domain>` (Step 0) |
-| `depends_on:` | **manual** — order the commands + poll readiness (see worked example) |
-| `healthcheck:` | **no built-in** — poll with `container exec … <check>` in the script |
-| `restart: unless-stopped` | **no equivalent** — wrap the script in a launchd agent (see gaps) |
+| `depends_on:` | **manual**: order the commands + poll readiness (see worked example) |
+| `healthcheck:` | **no built-in**: poll with `container exec … <check>` in the script |
+| `restart: unless-stopped` | **no equivalent**: wrap the script in a launchd agent (see gaps) |
 | `deploy.resources.limits` | `--cpus N` / `--memory 1G` |
 | `cap_add` / `cap_drop` | `--cap-add` / `--cap-drop` |
 | `read_only: true` | `--read-only` |
@@ -109,28 +109,28 @@ container rm   web db redis 2>/dev/null || true
 # container volume rm pgdata        # ⚠ DESTROYS the database — omit to persist
 ```
 
-`# ponytail:` a hand-rolled `up.sh`/`down.sh` pair is the right altitude for a handful of services —
-don't reach for a YAML-parsing "compose clone" unless you're migrating many projects.
+`# ponytail:` a hand-rolled `up.sh`/`down.sh` pair is the right altitude for a handful of services.
+Don't reach for a YAML-parsing "compose clone" unless you're migrating many projects.
 
 ## Gaps & caveats (plan for these)
 
 1. **No restart policy.** `container run` has no `--restart`. A crashed container stays down. For
    "always up" semantics, register the bring-up script as a **launchd** agent (`~/Library/LaunchAgents`,
-   `RunAtLoad` + `KeepAlive`), or run a tiny supervisor loop — the container itself won't self-restart.
+   `RunAtLoad` + `KeepAlive`), or run a tiny supervisor loop: the container itself won't self-restart.
 2. **`depends_on` is ordering only.** Even in Compose, `depends_on` doesn't wait for *readiness* unless
    you add `condition: service_healthy`. Here you replace that with an explicit poll
    (`until container exec … ; do sleep 1; done`). Don't assume a started container is ready.
 3. **macOS 26 required for networks + name DNS.** On macOS 15 there's only the single isolated
    `default` network, `container network create`/`--network` error out, and containers can't reach each
-   other — a multi-service Compose app effectively can't be reproduced. Treat macOS 26 as a hard
+   other: a multi-service Compose app effectively can't be reproduced. Treat macOS 26 as a hard
    prerequisite for any Compose migration.
 4. **Host-service access** (Compose's `host.docker.internal`): use
-   `sudo container system dns create host.container.internal --localhost <ipv4>` — but note it
+   `sudo container system dns create host.container.internal --localhost <ipv4>`, but note it
    **disables iCloud Private Relay** and the packet-filter rule is **removed on restart** (re-create
    after reboot).
-5. **Anonymous volumes aren't auto-removed** by `--rm` — name every volume you care about and clean up
+5. **Anonymous volumes aren't auto-removed** by `--rm`: name every volume you care about and clean up
    explicitly (`container volume prune` for the rest).
-6. **No `.env` interpolation in a compose file** — there's no compose file. Put variables in your shell
+6. **No `.env` interpolation in a compose file**: there's no compose file. Put variables in your shell
    script or an `--env-file` per service.
 
 ## Quick migration checklist

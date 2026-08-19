@@ -1,14 +1,15 @@
 ---
 name: xcode-docs-and-search
-description: This skill should be used when the user asks to "generate documentation", "add DocC comments", "document this function", "document this class", "search apple documentation", "look up in apple docs", "search the apple developer docs", "how does [Apple API] work", "build the documentation", or any task involving DocC documentation generation or searching Apple's developer documentation through Xcode.
-version: 1.0.0
+description: Use when the user asks to "generate documentation", "add DocC comments", "document this function", "document this class", "search apple documentation", "look up in apple docs", "search the apple developer docs", "how does [Apple API] work", "build the documentation", or any task involving DocC documentation generation or searching Apple's developer documentation through Xcode.
+metadata:
+  version: "1.0.0"
 ---
 
-# Xcode Documentation and Apple Docs Search
+# Xcode documentation and Apple docs search
 
 Use the Xcode MCP to generate DocC documentation for Swift symbols and search Apple's developer documentation. Both operations use Xcode's built-in intelligence and require the project to be open.
 
-## Searching Apple Developer Documentation
+## Searching Apple developer documentation
 
 Search Apple's developer documentation through Xcode's integrated docs:
 
@@ -32,9 +33,9 @@ Search Apple's developer documentation through Xcode's integrated docs:
 https://developer.apple.com/tutorials/data/{framework}/{slug}.json
 ```
 
-## Generating DocC Documentation
+## Generating DocC documentation
 
-### Document a Symbol
+### Document a symbol
 
 Xcode generates DocC-style comments (triple-slash `///`) above Swift symbols:
 
@@ -51,14 +52,14 @@ Xcode will generate:
 - `/// - Returns:` line if the function returns a value
 - `/// - Throws:` line if the function throws
 
-### Document an Entire File
+### Document an entire file
 
 ```
 "Generate DocC documentation for all public symbols in UserRepository.swift"
 "Add documentation comments to all undocumented functions in the Models group"
 ```
 
-### Build the Documentation
+### Build the documentation
 
 After generating comments, build a DocC documentation catalog:
 
@@ -69,7 +70,7 @@ After generating comments, build a DocC documentation catalog:
 
 This produces a `.doccarchive` that can be viewed in Xcode's documentation window (Product → Build Documentation) and exported for hosting.
 
-## DocC Comment Format Reference
+## DocC comment format reference
 
 When writing or reviewing DocC comments manually:
 
@@ -96,7 +97,7 @@ When writing or reviewing DocC comments manually:
 func fetchUser(id: String) async throws -> User?
 ```
 
-## Playground Generation
+## Playground generation
 
 Use Xcode's playground macro for exploring APIs interactively:
 
@@ -108,9 +109,9 @@ Use Xcode's playground macro for exploring APIs interactively:
 
 Playgrounds generated via MCP appear in the file with `#Preview` or `#Playground` macros and render in Xcode's canvas. In Xcode's coding assistant, you can also generate playgrounds via the coding tools popover (click the coding intelligence icon in the source editor gutter → "Generate a Playground").
 
-## Tips for Effective Documentation
+## Tips for effective documentation
 
 - **Request documentation by scope:** "Document the public API of UserRepository" is better than "document everything"
-- **Review generated docs:** Xcode generates reasonable summaries but parameter descriptions may be generic — refine them with Edit tool
+- **Review generated docs:** Xcode generates reasonable summaries but parameter descriptions may be generic: refine them with Edit tool
 - **DocC links:** Use backtick-escaped symbol names (`` ``SymbolName`` ``) to create cross-references that work in Xcode's documentation viewer
 - **Markdown in DocC:** Standard CommonMark markdown works inside DocC comments including code blocks, lists, and headers

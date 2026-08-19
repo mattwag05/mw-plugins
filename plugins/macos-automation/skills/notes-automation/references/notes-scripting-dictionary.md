@@ -1,6 +1,6 @@
-# Notes.app Scripting Dictionary
+# Notes.app scripting dictionary
 
-## Core Objects
+## Core objects
 
 ### Note
 **Properties:**
@@ -27,7 +27,7 @@ Notes.notes.push(note)
 **Collections:**
 - `notes()` - Notes in folder
 
-## Common Patterns
+## Common patterns
 
 **List all notes:**
 ```javascript

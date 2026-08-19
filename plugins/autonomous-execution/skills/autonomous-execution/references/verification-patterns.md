@@ -1,8 +1,8 @@
-# Verification Patterns
+# Verification patterns
 
 Concrete commands and patterns for autonomously verifying work across common task categories. Use these instead of asking the user to check results.
 
-## Web UI and Service Health
+## Web UI and service health
 
 ```bash
 # Fetch a page and inspect its HTML — this IS "looking at the UI"
@@ -34,7 +34,7 @@ curl -sL -o /dev/null -w "%{url_effective} (HTTP %{http_code})" http://service:p
 
 Or use `WebFetch` to retrieve full page content and read it directly.
 
-## Log Reading
+## Log reading
 
 ```bash
 # Docker container logs
@@ -50,7 +50,7 @@ journalctl -u service-name --no-pager -n 50
 tail -50 /path/to/app/logs/error.log
 ```
 
-## Docker and Containers
+## Docker and containers
 
 ```bash
 # Validate compose config BEFORE applying
@@ -92,7 +92,7 @@ tailscale status 2>/dev/null
 tailscale ping hostname 2>/dev/null
 ```
 
-## Code and Scripts
+## Code and scripts
 
 ```bash
 # Validate syntax before presenting
@@ -109,7 +109,7 @@ md5sum /path/to/file  # before
 md5sum /path/to/file  # after — did it change?
 ```
 
-## Configuration Files
+## Configuration files
 
 ```bash
 # YAML

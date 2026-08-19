@@ -2,48 +2,49 @@
 name: calendar-organizer
 description: |
   Extracts, cleans, and organizes calendar schedules from messy sources (Excel files, CSV, images, text, ICS files) into structured calendar data. Use this skill when the user uploads a calendar or schedule file (.xlsx, .csv, .ics, .png, .jpg), shares an image of a calendar or schedule, asks to "organize my schedule", "clean up this calendar", or "extract events from this", requests calendar extraction from any source, wants to convert schedule data to different formats, or needs to add schedule data to their calendar app.
-tools: Read, Bash, Write, Glob, Grep
-version: 1.0.0
+allowed-tools: Read Bash Write Glob Grep
+metadata:
+  version: "1.0.0"
 ---
 
-# Calendar Organizer
+# Calendar organizer
 
 Process schedule data from any source into clean, structured calendar output.
 
 ## Workflow
 
-### 1. Identify Input and Set Up Environment
+### 1. Identify input and set up environment
 
 Determine the input type (Excel, CSV, image, text, ICS) and ensure Python dependencies are available:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup_venv.sh
+bash scripts/setup_venv.sh
 ```
 
-This creates a venv at `${CLAUDE_PLUGIN_ROOT}/.venv/` with required packages (openpyxl, ics, python-dateutil, pytz) on first run, and is instant on subsequent runs.
+This creates a venv at `.venv/` with required packages (openpyxl, ics, python-dateutil, pytz) on first run, and is instant on subsequent runs.
 
-### 2. Extract Raw Data
+### 2. Extract raw data
 
-**For Excel/CSV files** — use the parse_excel.py utility:
+**For Excel/CSV files**: use the parse_excel.py utility:
 
 ```bash
-${CLAUDE_PLUGIN_ROOT}/.venv/bin/python ${CLAUDE_PLUGIN_ROOT}/scripts/parse_excel.py "/path/to/file.xlsx"
+.venv/bin/python scripts/parse_excel.py "/path/to/file.xlsx"
 ```
 
 This outputs JSON with all cell data, sheet names, and structure. Analyze the output to identify event rows, date columns, and time patterns.
 
-**For images** — read the image directly using the Read tool. Claude's vision capabilities can extract text from calendar images. Look for:
+**For images**: read the image directly using the Read tool. Claude's vision capabilities can extract text from calendar images. Look for:
 - Grid/table structures indicating days and time slots
 - Positional cues (above/below dotted lines, morning vs afternoon sections)
 - Handwritten or typed event names
 
-**For text/email** — read the text directly and parse event information using the time interpretation rules below.
+**For text/email**: read the text directly and parse event information using the time interpretation rules below.
 
-**For ICS files** — read directly. The format is plaintext with VEVENT blocks.
+**For ICS files**: read directly. The format is plaintext with VEVENT blocks.
 
-### 3. Parse Events Using Time Interpretation Rules
+### 3. Parse events using time interpretation rules
 
-Apply these rules to every extracted event. See `${CLAUDE_PLUGIN_ROOT}/skills/calendar-organizer/references/time-interpretation-rules.md` for the complete ruleset.
+Apply these rules to every extracted event. See `references/time-interpretation-rules.md` for the complete ruleset.
 
 **Key defaults:**
 - No time specified: 8:00 AM - 5:00 PM
@@ -56,9 +57,9 @@ Apply these rules to every extracted event. See `${CLAUDE_PLUGIN_ROOT}/skills/ca
 - Above dotted line or in top section: morning (8:00 AM - 12:00 PM)
 - Below dotted line or in bottom section: afternoon (12:00 PM - 5:00 PM)
 
-**On-call rules:** See `${CLAUDE_PLUGIN_ROOT}/skills/calendar-organizer/references/on-call-rules.md`
+**On-call rules:** See `references/on-call-rules.md`
 
-### 4. Validate Data
+### 4. Validate data
 
 For every parsed event, check:
 - Date is valid (no Feb 30, etc.)
@@ -67,11 +68,11 @@ For every parsed event, check:
 - No duplicate events on same date/time
 - Flag ambiguous entries in Notes column
 
-### 5. Generate Outputs
+### 5. Generate outputs
 
 **Always produce these three outputs:**
 
-#### Markdown Table
+#### Markdown table
 
 Present a chronologically sorted table:
 
@@ -80,12 +81,12 @@ Present a chronologically sorted table:
 |------|-----|-------------|------------|----------|----------|-------|
 ```
 
-#### ICS File
+#### ICS file
 
 Generate using the generate_ics.py utility:
 
 ```bash
-echo '<events_json>' | ${CLAUDE_PLUGIN_ROOT}/.venv/bin/python ${CLAUDE_PLUGIN_ROOT}/scripts/generate_ics.py --timezone "America/New_York" --output "/path/to/output.ics"
+echo '<events_json>' | .venv/bin/python scripts/generate_ics.py --timezone "America/New_York" --output "/path/to/output.ics"
 ```
 
 Pass events as a JSON array on stdin. Each event object:
@@ -100,14 +101,14 @@ Pass events as a JSON array on stdin. Each event object:
 }
 ```
 
-#### Summary Statistics
+#### Summary statistics
 
 Report:
 - Total event count
 - Date range (first date - last date)
 - Event type breakdown (if categories are apparent)
 
-### 6. Offer Next Steps
+### 6. Offer next steps
 
 After presenting results, offer:
 - Import ICS to Apple Calendar, Google Calendar, or Outlook
@@ -115,7 +116,7 @@ After presenting results, offer:
 - Detect scheduling conflicts
 - Adjust any interpreted times
 
-## Important Notes
+## Important notes
 
 - Always show a preview of parsed events and highlight assumptions before generating final output
 - When uncertain about a time or event, flag it in the Notes column rather than guessing

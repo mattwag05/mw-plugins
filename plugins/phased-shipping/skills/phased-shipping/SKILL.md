@@ -1,9 +1,13 @@
 ---
 name: phased-shipping
-description: Ship a multi-phase engineering plan as a sequence of stacked PRs, using beads for task tracking and background subagents to fix red CI without blocking the main thread. Use this skill ANY TIME the user says things like "ship the next phase", "continue until everything is green", "take this plan and do it across several PRs", "implement phases 1 through N", "keep going until all the PRs land", "work through this roadmap", "if any PRs hit CI issues send subagents to fix them so you can remain focused", or any phrasing that implies a long-running multi-PR engineering task that needs to flow from plan to landed PRs without babysitting. Trigger even when the user doesn't explicitly say "skill" — if the task spans multiple logical commits, multiple PRs, or has explicit phase structure, this is the workflow.
+description: >-
+  Ship a multi-phase engineering plan as a sequence of stacked pull requests, with
+  task tracking and background CI repair. Use for long-running work with explicit
+  phases, several logical commits, or several pull requests that should progress
+  without repeated prompting.
 ---
 
-# Phased Shipping
+# Phased shipping
 
 You're about to run a multi-hour engineering task that doesn't fit in one PR. The goal is to land it as a clean sequence of reviewable PRs, each with green CI, while never blocking on synchronous work that could run in the background. This skill is the playbook.
 
@@ -11,41 +15,41 @@ The core insight is that the chat is a **coordination thread**, not an execution
 
 ## The seven stages
 
-1. **Plan** — enumerate phases, sequence by dependency, confirm scope
-2. **File** — create a beads issue for each logical commit *before* writing code
-3. **Implement** — claim, build, test, lint, close (one bead at a time)
-4. **Review** — run `/simplify` on the branch, triage findings, fix must-fixes
-5. **Ship** — commit per bead, push, open PR with structured body
-6. **Watch** — poll CI with `ScheduleWakeup`; dispatch fencer subagents if red
-7. **Continue** — move to the next phase while prior CI finishes
+1. **Plan**: enumerate phases, sequence by dependency, confirm scope
+2. **File**: create a beads issue for each logical commit *before* writing code
+3. **Implement**: claim, build, test, lint, close (one bead at a time)
+4. **Review**: run `/simplify` on the branch, triage findings, fix must-fixes
+5. **Ship**: commit per bead, push, open PR with structured body
+6. **Watch**: poll CI with `ScheduleWakeup`; dispatch fencer subagents if red
+7. **Continue**: move to the next phase while prior CI finishes
 
 Stages 6 and 7 run in parallel. That's the whole point.
 
-**Known landmine you will hit:** on the manual stacking flow, if you open a PR stacked on another branch (base ≠ main), your project's CI probably won't run because workflows typically trigger only on PRs targeting main. See §5 *Stacked PRs — manual `--base` flow* for the retarget-then-reopen fix — read it before opening the second PR, not after. (GitHub's native stacked PRs run checks per-layer and don't have this problem; §1 tells you which path you're on.)
+**Known landmine you will hit:** on the manual stacking flow, if you open a PR stacked on another branch (base ≠ main), your project's CI probably won't run because workflows typically trigger only on PRs targeting main. See §5 *Stacked PRs: manual `--base` flow* for the retarget-then-reopen fix: read it before opening the second PR, not after. (GitHub's native stacked PRs run checks per-layer and don't have this problem; §1 tells you which path you're on.)
 
 ---
 
 ## 1. Plan
 
-Before any code: get the shape of the work clear in the chat. Skim the plan the user handed you (PR description, roadmap, design doc, prior handoff) and produce a **phase list** — each phase is a single, mergeable PR.
+Before any code: get the shape of the work clear in the chat. Skim the plan the user handed you (PR description, roadmap, design doc, prior handoff) and produce a **phase list**: each phase is a single, mergeable PR.
 
 For each phase, list:
 
 - **What ships** in one sentence
 - **Why** it's a separate PR (not bundled)
-- **Depends on** which prior phase's branch this stacks on, if any (git base, not just conceptual dependency)
+- **Depends on** which prior phase's branch this stacks on, if any (the git base rather than a conceptual dependency)
 - **Beads** to file for it (one per intended commit)
 
-**Verify each phase's premise against the actual code before you build it — not just at plan time, but as you reach the phase.** Plans (and the research behind them) are often subtly wrong: a feature the plan says to "add" may already exist (just not in the mode that matters), the named bottleneck may live somewhere the proposed fix can't reach, or the cited project may not even be the one you're working on. When exploration contradicts the plan, **re-scope the phase to the real gap and file a follow-up bead for the deferred remainder** rather than building to the stale plan or silently expanding scope. A phase that ships the genuinely-missing 20% plus a clear bead for the rest beats one that rebuilds the existing 80%. Note the re-scope in the chat and the PR body so the divergence from the plan is legible.
+**Verify each phase's premise against the actual code both during planning and when the phase starts.** Plans and their research can be subtly wrong: a feature the plan says to "add" may already exist in another mode, the named bottleneck may be outside the proposed fix, or the cited project may be wrong. When exploration contradicts the plan, **re-scope the phase to the real gap and file a follow-up bead for the deferred remainder** rather than building to the stale plan or silently expanding scope. A phase that ships the missing 20% plus a clear bead for the rest beats one that rebuilds the existing 80%. Note the re-scope in the chat and the PR body.
 
 ### Reconciling a handoff
 
 If the user handed you a handoff note ("Phase A done, phases B and C ready"):
 
-- **Run `git log --oneline main..HEAD` first**, plus `gh pr list --state=merged --limit 10` if checking merged upstream work. Trust commits, not notes — notes can be stale after further merges.
+- **Run `git log --oneline main..HEAD` first**, plus `gh pr list --state=merged --limit 10` if checking merged upstream work. Trust commits, not notes: notes can be stale after further merges.
 - **Don't retroactively file beads** for already-merged phases. Beads track *commitments*, not history. If the merged PR closed a bead, it's already closed; if no bead existed, don't invent one.
-- **Do check `bd memories` and `bd list --status=open`** — look for prior-session memos that capture architectural decisions you shouldn't re-litigate, and for follow-up beads from earlier phases (bugs, tech debt, edge cases) that belong in an upcoming phase rather than being re-filed.
-- **If merged upstream changes conflict with your uncommitted working tree**, rebase/resolve before starting new phases — don't build on an inconsistent base.
+- **Do check `bd memories` and `bd list --status=open`**: look for prior-session memos that capture architectural decisions you shouldn't re-litigate, and for follow-up beads from earlier phases (bugs, tech debt, edge cases) that belong in an upcoming phase rather than being re-filed.
+- **If merged upstream changes conflict with your uncommitted working tree**, rebase/resolve before starting new phases: don't build on an inconsistent base.
 
 Tell the user the plan in 5-10 lines and confirm before proceeding. Example:
 
@@ -55,7 +59,7 @@ Confirming up front prevents you from silently accumulating scope mid-flow.
 
 ### Detect the PR host
 
-Do this once, at plan time, **before you cut the first branch** — it decides which shipping
+Do this once, at plan time, **before you cut the first branch**: it decides which shipping
 path §5 takes.
 
 ```bash
@@ -64,12 +68,12 @@ git remote get-url --push origin
 
 | Push URL of `origin` | Path | Where |
 |---|---|---|
-| `github.com` | Try GitHub's native stacked PRs; fall back if unavailable | §5 *Stacked PRs — GitHub*, then `references/github-stacked-prs.md` |
-| anything else (Forgejo, Gitea, GitLab, self-hosted) | Manual `--base` flow | §5 *Stacked PRs — manual `--base` flow* |
+| `github.com` | Try GitHub's native stacked PRs; fall back if unavailable | §5 *Stacked PRs: GitHub*, then `references/github-stacked-prs.md` |
+| anything else (Forgejo, Gitea, GitLab, self-hosted) | Manual `--base` flow | §5 *Stacked PRs: manual `--base` flow* |
 
 **Key on `origin`'s push URL, not on "does any remote mention GitHub".** Plenty of projects are
 primary on a self-hosted forge and *mirrored* to GitHub, so they carry a second `github` remote
-while every PR is still reviewed on the forge. Those repos take the manual path — the mirror is
+while every PR is still reviewed on the forge. Those repos take the manual path: the mirror is
 a publishing target, not a review host. The inverse also happens: a GitHub-primary repo can
 carry a `.forgejo/` workflows directory left over from a migration, so **directory presence is
 not a host signal either.** If `origin` is ambiguous or the branch tracks a different remote,
@@ -89,7 +93,7 @@ bd create --title "..." --description "..." --type=task|bug|feature --priority=2
 bd update <id> --claim
 ```
 
-The bead is your commitment device — if the work grows beyond what the bead describes, that's a signal to split it, not to silently expand scope.
+The bead is your commitment device: if the work grows beyond what the bead describes, that's a signal to split it, not to silently expand scope.
 
 **One bead = one commit = one coherent chunk.** If a phase has 3 commits, it has 3 beads.
 
@@ -109,14 +113,14 @@ Standard loop, nothing surprising:
 
 - Write code
 - Add tests (unit + integration where practical)
-- `swift build` / `make build` / equivalent — must be clean
-- Run the test suite — must be 0 failures
+- `swift build` / `make build` / equivalent: must be clean
+- Run the test suite: must be 0 failures
 - Lint the touched files (not the whole tree; faster feedback)
 - `bd close <id>`
 
 **Do not push yet.** Keep committing locally until the phase is complete. Push once per phase (or once for multiple tight-related phases), not per commit.
 
-A phase-level PR typically closes multiple beads (one per commit). That's expected — `Closes A, B, C` in the PR body is normal.
+A phase-level PR typically closes multiple beads (one per commit). That's expected: `Closes A, B, C` in the PR body is normal.
 
 ---
 
@@ -124,7 +128,7 @@ A phase-level PR typically closes multiple beads (one per commit). That's expect
 
 Before pushing, run `/simplify` on the branch's diff against `main`. `/simplify` spawns three parallel review agents (reuse, quality, efficiency) and returns findings in categories.
 
-**Right-size the review to the diff.** `/simplify`'s multi-agent fan-out earns its cost on diffs that span subsystems (output infra + several commands + models + MCP, say). For a *tiny, self-contained* phase — one new pure-function file plus trivial wiring and tests — the fan-out burns tokens and latency without adding signal; do a focused inline review instead and state the call ("diff is small + self-contained → inline review"). Reserve the full fan-out for genuinely multi-subsystem phases and for any change touching load-bearing code. Across a 4-phase stack you'll typically inline-review the small phases and fan out on the big ones.
+**Right-size the review to the diff.** `/simplify`'s multi-agent fan-out earns its cost on diffs that span subsystems (output infra + several commands + models + MCP, say). For a *tiny, self-contained* phase: one new pure-function file plus trivial wiring and tests: the fan-out burns tokens and latency without adding signal; do a focused inline review instead and state the call ("diff is small + self-contained → inline review"). Reserve the full fan-out for genuinely multi-subsystem phases and for any change touching load-bearing code. Across a 4-phase stack you'll typically inline-review the small phases and fan out on the big ones.
 
 **Triage the findings**:
 
@@ -132,9 +136,9 @@ Before pushing, run `/simplify` on the branch's diff against `main`. `/simplify`
 - **Should-fix**: quality wins with obvious one-liner fixes (stringly-typed flags, error swallowing). Fix if cheap.
 - **Skip**: stylistic preferences, polish that'd widen the diff materially, items the reviewer flagged low-confidence.
 
-Commit the review fixes as a single `fix(<area>): simplify pass — ...` commit so they're traceable in the PR history.
+Commit the review fixes as a single `fix(<area>): simplify pass: ...` commit so they're traceable in the PR history.
 
-Don't argue with review findings. Either fix them or skip them explicitly. Arguing in the chat wastes context — the next reviewer might agree.
+Don't argue with review findings. Either fix them or skip them explicitly. Arguing in the chat wastes context: the next reviewer might agree.
 
 ---
 
@@ -146,7 +150,7 @@ Don't argue with review findings. Either fix them or skip them explicitly. Argui
 
 Subject line uses conventional-commit style: `feat(area): ...`, `fix(area): ...`, `chore(area): ...`. Reference the beads issue in the subject or body (e.g. `(pippin-tss)`).
 
-Body explains **why** and highlights non-obvious design decisions — the beat this commit contributes to the chapter. One paragraph per distinct change. If you find yourself describing *what the diff shows*, stop; the diff is already visible. Instead say why the change was worth making, what it unblocks, what you considered and rejected.
+Body explains **why** and highlights non-obvious design decisions: the beat this commit contributes to the chapter. One paragraph per distinct change. If you find yourself describing *what the diff shows*, stop; the diff is already visible. Instead say why the change was worth making, what it unblocks, what you considered and rejected.
 
 Always co-author with Claude:
 
@@ -158,22 +162,22 @@ Pass via HEREDOC to preserve formatting.
 
 ### Pre-push gate
 
-If the project has a pre-push hook that requires `/simplify` to have run, the flag `touch /tmp/.claude-simplify-approved` is your way through. Set it in a **separate** Bash call from the push — hooks match the command string and will block `touch ... && git push`.
+If the project has a pre-push hook that requires `/simplify` to have run, the flag `touch /tmp/.claude-simplify-approved` is your way through. Set it in a **separate** Bash call from the push: hooks match the command string and will block `touch ... && git push`.
 
-### PR body — write a chapter, not a changelog
+### PR body: write a chapter, not a changelog
 
-**A PR body is a chapter in the project's story, not a dump of the diff.** The diff is already on the "Files" tab. Your job is to tell a human reviewer — one who wasn't in the session — what changed, *why*, and what it means for the rest of the codebase. Imagine someone six months from now running `git blame` and landing on this PR. What do they need?
+**A PR body is a chapter in the project's story, not a dump of the diff.** The diff is already on the "Files" tab. Your job is to tell a human reviewer: one who wasn't in the session: what changed, *why*, and what it means for the rest of the codebase. Imagine someone six months from now running `git blame` and landing on this PR. What do they need?
 
 Structure the body as three moves:
 
-1. **The setup** — a short paragraph (not a bullet list) framing the problem this PR solves and why now. If this PR is part of a larger plan, say so explicitly and link the prior PR. Reference handoff context or earlier decisions so a newcomer can find the thread.
+1. **The setup**: a short paragraph (not a bullet list) framing the problem this PR solves and why now. If this PR is part of a larger plan, say so explicitly and link the prior PR. Reference handoff context or earlier decisions so a newcomer can find the thread.
 
-2. **The shape of the change** — explain the architecture or approach. *Why* this design, not just *what* was built. Surface the non-obvious trade-offs: what you considered and rejected, what follow-up work this creates, what breaking changes or deprecations are now ticking. When you reference a file, use markdown links (`` [`path/to/file.ext`](path/to/file.ext) ``) so GitHub renders them clickable. Break into small subsections per subsystem if the PR spans several.
+2. **The shape of the change**: explain the architecture or approach. *Why* this design, not just *what* was built. Surface the non-obvious trade-offs: what you considered and rejected, what follow-up work this creates, what breaking changes or deprecations are now ticking. When you reference a file, use markdown links (`` [`path/to/file.ext`](path/to/file.ext) ``) so GitHub renders them clickable. Break into small subsections per subsystem if the PR spans several.
 
-3. **Verification** — a concrete test plan. Not "I ran the tests", but what specifically would convince a skeptical reviewer:
+3. **Verification**: a concrete test plan. Not "I ran the tests", but what specifically would convince a skeptical reviewer:
 
    - Build/lint/type-check status
-   - Test counts: `X passed / Y total (was Z before this branch, so +N)` — the delta matters
+   - Test counts: `X passed / Y total (was Z before this branch, so +N)`: the delta matters
    - Any E2E or integration scenario walked through
    - CI gates still pending (checkbox unchecked) so it's clear what's left
 
@@ -181,21 +185,21 @@ End with `Closes <bead-id>[, ...]`, a link to prior PRs in the stack, and the Cl
 
 **Good narrative signals:**
 
-- Use **why** language — "we needed X because Y", "the previous shape broke down when Z", "this unlocks W"
-- Call out the **decision points** — "considered running this inline but forking keeps stdin clean"
-- Surface **landmines future-you will hit** — "note: the pre-push hook matches command strings, so `touch && push` in one shell call won't work"
+- Use **why** language: "we needed X because Y", "the previous shape broke down when Z", "this unlocks W"
+- Call out the **decision points**: "considered running this inline but forking keeps stdin clean"
+- Surface **landmines future-you will hit**: "note: the pre-push hook matches command strings, so `touch && push` in one shell call won't work"
 - Use a paragraph when a bullet list would lose the through-line
 
 **Bad changelog signals (avoid):**
 
-- Pure bulleted diff summary (`Added X. Added Y. Modified Z.`) — the diff shows that
+- Pure bulleted diff summary (`Added X. Added Y. Modified Z.`): the diff shows that
 - Narrating your own tool use (`I read file A, then edited file B`)
-- Restating commit messages verbatim — readers see them already in the "Commits" tab
-- Exhaustive test plans that say nothing ("all tests pass") — say which tests, how many, what increments
+- Restating commit messages verbatim: readers see them already in the "Commits" tab
+- Exhaustive test plans that say nothing ("all tests pass"): say which tests, how many, what increments
 
 #### Worked example
 
-Here's what a good PR body looks like for a real phase (rate-limiter extracted into its own module — imagine a 3-commit PR that closes 3 beads). Note the headers are tuned to the story; don't copy them verbatim for unrelated PRs.
+Here's what a good PR body looks like for a real phase (rate-limiter extracted into its own module: imagine a 3-commit PR that closes 3 beads). Note the headers are tuned to the story; don't copy them verbatim for unrelated PRs.
 
 ```markdown
 ## Summary
@@ -262,22 +266,21 @@ Closes pippin-rl1, pippin-rl2, pippin-rl3.
 
 Standalone base: `main` (#25 will stack on this).
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
-Notice what this body is doing: the headers tell a story (*why this shape*, *trade-offs and follow-ups*) rather than mechanically listing `## Summary` and `## Changes`. Each subsystem paragraph names the files with inline markdown links, surfaces at least one considered-and-rejected alternative, and points forward to the next PR in the stack. The test plan reports deltas and names specific tests, not just counts. For your own PR, keep this skeleton in mind but rewrite headers and paragraphs so they fit the actual story you're telling.
+The headers explain the design and its trade-offs rather than mechanically listing `## Summary` and `## Changes`. Each subsystem paragraph links the relevant files, records a rejected alternative, and points to the next pull request. The test plan reports deltas and names specific tests instead of giving counts alone. Adapt the structure to the actual change.
 
 ### If `/simplify` finds a must-fix *after* you've pushed
 
 A second review pass sometimes surfaces something you missed. Options in order of preference:
 
-1. **CI still running, PR not reviewed yet** — fix on the same branch, push a new commit (`fix(<area>): simplify re-pass — <...>`). Normal case.
-2. **PR already approved / partial review done** — push a follow-up commit and mention the change in a PR comment so reviewers can see what moved.
-3. **PR merged** — the must-fix becomes a new bead and a new PR. Don't force-push to public history.
+1. **CI still running, PR not reviewed yet**: fix on the same branch, push a new commit (`fix(<area>): simplify re-pass: <...>`). Normal case.
+2. **PR already approved / partial review done**: push a follow-up commit and mention the change in a PR comment so reviewers can see what moved.
+3. **PR merged**: the must-fix becomes a new bead and a new PR. Don't force-push to public history.
 
 Default to (1) unless you have a specific reason not to.
 
-### Stacked PRs — GitHub (`gh-stack`)
+### Stacked PRs: GitHub (`gh-stack`)
 
 *Only if §1's detection said GitHub. On any other host, skip to the manual flow below.*
 
@@ -294,16 +297,16 @@ gh extension list | grep -q 'github/gh-stack' && echo "stacked path" || echo "ma
   **continue on the manual flow below**. Don't auto-install.
 
 The stacked path retires two workarounds from the manual flow (the retarget-then-reopen CI
-dance, and the pre-merge retarget-everything-to-`main` mitigation) — don't apply them to a real
+dance, and the pre-merge retarget-everything-to-`main` mitigation): don't apply them to a real
 stack.
 
-> For the full stacked-PR playbook — probe, phase→layer mapping, landing, worked example, and
+> For the full stacked-PR playbook: probe, phase→layer mapping, landing, worked example, and
 > how it interacts with §6's CI watching, see `references/github-stacked-prs.md`.
 
-### Stacked PRs — manual `--base` flow
+### Stacked PRs: manual `--base` flow
 
 *The default everywhere: every non-GitHub host, and GitHub without `gh-stack`.* Commands are
-shown with `gh`; on another host substitute its CLI or web UI — the branch-per-phase shape and
+shown with `gh`; on another host substitute its CLI or web UI: the branch-per-phase shape and
 the gotchas below are the same.
 
 If phase N depends on phase N-1 that's already in an open PR:
@@ -320,14 +323,14 @@ Using `--base` means the PR's diff on GitHub shows only phase N's files, not the
 
 ### Merging the stack, manual flow (the `--delete-branch` footgun)
 
-When you merge a stack bottom-up, **`gh pr merge <N> --delete-branch` will silently CLOSE — not retarget — the next PR up the stack**, if that PR's base is the branch you just deleted and GitHub hasn't retargeted it yet. Auto-retarget races branch deletion and loses. I closed a mid-stack PR this way; recovering it (recreate the deleted base ref → `gh pr reopen` → `gh pr edit --base main` → merge) is fiddly because **you can't reopen a PR whose base branch no longer exists, and you can't change the base of a closed PR** — chicken-and-egg.
+When you merge a stack bottom-up, **`gh pr merge <N> --delete-branch` can close the next pull request instead of retargeting it** if that request uses the deleted branch as its base. Auto-retarget can lose the race with branch deletion. Recovery requires recreating the deleted base ref, reopening the request, changing its base to `main`, and then merging.
 
 Two ways to avoid it entirely:
 
-1. **Retarget every dependent PR to `main` *before* you start merging.** `main` never gets deleted, so deleting an intermediate branch can't close anything. Walk the stack top-down with `gh pr edit <N> --base main` first, then merge bottom-up. This is the simplest and most robust — do this.
+1. **Retarget every dependent PR to `main` *before* you start merging.** `main` never gets deleted, so deleting an intermediate branch can't close anything. Walk the stack top-down with `gh pr edit <N> --base main` first, then merge bottom-up. This is the simplest and most robust: do this.
 2. Or merge bottom-up but **don't** pass `--delete-branch`; delete the branches manually only after the whole stack has landed.
 
-After each merge, verify the next PR's state before proceeding — `gh pr view <N> --json state,baseRefName`. `state: CLOSED` (not `MERGED`) on a PR you didn't merge means you hit this; recover before continuing:
+After each merge, verify the next PR's state before proceeding: `gh pr view <N> --json state,baseRefName`. `state: CLOSED` (not `MERGED`) on a PR you didn't merge means you hit this; recover before continuing:
 
 ```bash
 # recreate the deleted base ref so the PR can reopen, then point it at main
@@ -343,13 +346,13 @@ Prefer `--merge` over `--rebase` when landing a stack: `--merge` preserves commi
 
 ---
 
-## 6. Watch — and use subagents
+## 6. Watch and use subagents
 
-**First, confirm where the real gate lives.** Some repos *disable* their GitHub build/test workflow and gate locally instead (e.g. pippin runs `make ci` natively / in a VM; `ci.yml` is off). There, `gh pr checks` shows only the still-active jobs (CodeQL, secret/unicode scans) — green there does **not** mean the build passed. The build/test gate is the local command you ran before pushing, so run it every push and treat it as authoritative; don't wait on or trust remote checks that aren't actually running your tests. Check `.github/workflows/` (and whether workflows are `disabled`) once at the start so you know which signal matters. When the gate is local, §6's "watch CI" reduces to "I already gated locally" — there may be nothing to poll.
+**First, confirm where the real gate lives.** Some repos *disable* their GitHub build/test workflow and gate locally instead (e.g. pippin runs `make ci` natively / in a VM; `ci.yml` is off). There, `gh pr checks` shows only the still-active jobs (CodeQL, secret/unicode scans): green there does **not** mean the build passed. The build/test gate is the local command you ran before pushing, so run it every push and treat it as authoritative; don't wait on or trust remote checks that aren't actually running your tests. Check `.github/workflows/` (and whether workflows are `disabled`) once at the start so you know which signal matters. When the gate is local, §6's "watch CI" reduces to "I already gated locally": there may be nothing to poll.
 
-After push, CI runs for ~5–10 minutes. Don't idle. **Use `ScheduleWakeup`** to poll in the background.
+After push, CI runs for ~5-10 minutes. Don't idle. **Use `ScheduleWakeup`** to poll in the background.
 
-Pick a delay that respects the prompt cache TTL: stay under 270s if CI might finish soon, or jump straight to 1200s+ (20 min) if you know the build is slow. Avoid the 300–900s range — you pay a cache miss without amortizing it.
+Pick a delay that respects the prompt cache TTL: stay under 270s if CI might finish soon, or jump straight to 1200s+ (20 min) if you know the build is slow. Avoid the 300-900s range: you pay a cache miss without amortizing it.
 
 ```
 ScheduleWakeup(
@@ -377,22 +380,22 @@ gh run list --branch <B> --limit 5
 gh run view <run-id> --log-failed | head -200
 ```
 
-### If CI is red — dispatch a fixer subagent
+### If CI is red: dispatch a fixer subagent
 
-This is the most important technique in this skill. **Do not investigate CI failures yourself** — you have other phases to build.
+This is the most important technique in this skill. **Do not investigate CI failures yourself**: you have other phases to build.
 
 The fixer pattern applies equally to:
 
-- **CI that just went red on a PR you pushed** this session — standard case.
-- **A PR already open and red when you walked in** (handoff or parallel work) — same template, different scope fence. Fence off the phase directories *you* plan to touch this session so the fixer doesn't stumble into your planned work.
+- **CI that just went red on a PR you pushed** this session: standard case.
+- **A PR already open and red when you walked in** (handoff or parallel work): same template, different scope fence. Fence off the phase directories *you* plan to touch this session so the fixer doesn't stumble into your planned work.
 
 Dispatch a subagent with:
 
 1. **The exact failure URL** and what the failing job is named
 2. **Branch + worktree path** so it can reproduce locally
-3. **Scope fences** — list files the agent must **not** touch (usually: the in-progress phase you haven't pushed yet)
-4. **A stopping condition** — "commit + push to the existing branch, do NOT open a new PR"
-5. **Explicit permission or denial on `/simplify`** — if you've already run it this session and the flag is set, tell the subagent so it doesn't loop
+3. **Scope fences**: list files the agent must **not** touch (usually: the in-progress phase you haven't pushed yet)
+4. **A stopping condition**: "commit + push to the existing branch, do NOT open a new PR"
+5. **Explicit permission or denial on `/simplify`**: if you've already run it this session and the flag is set, tell the subagent so it doesn't loop
 6. **A word cap** on the report ("under 200 words") to preserve your context
 
 Template:
@@ -435,11 +438,11 @@ fix in that window, STOP and:
 4. Push. Report back which path you took (fix vs. skip).
 ```
 
-The skip-with-bead path keeps the project's CI green so downstream work unblocks while still leaving a clear re-enablement thread. Only use this pattern when the user has authorized it — don't silently skip tests on your own judgment.
+The skip-with-bead path keeps the project's CI green so downstream work unblocks while still leaving a clear re-enablement thread. Only use this pattern when the user has authorized it: don't silently skip tests on your own judgment.
 
 ### The fencer pattern, why it works
 
-The reason to fence the subagent (step 3 above) is that you probably have **uncommitted work** on the same branch (the next phase you're actively writing). If the subagent commits + pushes, and you'd also accumulated changes, you can end up fighting for the same branch tip. By telling the subagent "do not touch `pippin/Planner/` or `DoCommand.swift`", you're making the fence explicit — it'll leave your working tree alone.
+The reason to fence the subagent (step 3 above) is that you probably have **uncommitted work** on the same branch (the next phase you're actively writing). If the subagent commits + pushes, and you'd also accumulated changes, you can end up fighting for the same branch tip. By telling the subagent "do not touch `pippin/Planner/` or `DoCommand.swift`", you're making the fence explicit: it'll leave your working tree alone.
 
 A well-fenced subagent will:
 - Either commit its fix and push cleanly, leaving your working tree untouched
@@ -471,7 +474,7 @@ Then:
 
 When the fixer notifies you it's done:
 
-- `git fetch && git status` — confirm your branch is now synced with origin
+- `git fetch && git status`: confirm your branch is now synced with origin
 - If the fixer pushed, your local HEAD is behind; `git pull --rebase` or just observe that HEAD matches origin
 - Proceed to push your next phase
 
@@ -493,17 +496,16 @@ The commit lands on a fresh branch, cleanly stacked on the fixer's latest commit
 
 ## Appendix: the parallel-review skill
 
-`/simplify` is a separate skill that spawns three review agents (reuse, quality, efficiency) in parallel. If you find yourself writing a manual "let me review this diff" pass, **use the skill instead** — parallel agents finish in 1-2 minutes and catch more.
+`/simplify` is a separate skill that spawns three review agents (reuse, quality, efficiency) in parallel. If you find yourself writing a manual "let me review this diff" pass, **use the skill instead**: parallel agents finish in 1-2 minutes and catch more.
 
 ## Appendix: things this skill assumes
 
 - Project uses **beads** for task tracking (`bd` in PATH, `.beads/` in repo)
-- A git host with a PR/merge-request model and a CLI for it. §1 detects which. PRs reviewed on
-  GitHub with `gh` additionally unlock the native stacked-PR path (§5); **any other host —
-  Forgejo, Gitea, GitLab, self-hosted — runs the manual `--base` flow and is otherwise
-  unaffected by this skill's GitHub-specific sections**
+- A git host with a pull-request or merge-request model and a CLI. Section 1 detects it. GitHub
+  with `gh` also supports the native stacked-PR path in section 5. Forgejo, Gitea, GitLab, and
+  other hosts use the manual `--base` flow.
 - PRs use branch-based workflow (not trunk-based)
 - CI configured to run on `pull_request` events
 - The user has a pre-push `/simplify` gate or is OK with running `/simplify` voluntarily
 
-If any of those are missing, adapt — e.g., skip the beads filing step if the project doesn't use beads; skip the pre-push gate dance if there's no hook.
+If any of those are missing, adapt: e.g., skip the beads filing step if the project doesn't use beads; skip the pre-push gate dance if there's no hook.

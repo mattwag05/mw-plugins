@@ -1,8 +1,8 @@
-# Actor Patterns Reference — Swift 6.2–6.4
+# Actor patterns reference: Swift 6.2-6.4
 
-## Actor Fundamentals
+## Actor fundamentals
 
-Every actor defines an **isolation domain** — a serial execution context that the compiler enforces. Code inside the actor runs with exclusive access to the actor's mutable state. Code outside must cross the boundary, which requires `await`.
+Every actor defines an **isolation domain**: a serial execution context that the compiler enforces. Code inside the actor runs with exclusive access to the actor's mutable state. Code outside must cross the boundary, which requires `await`.
 
 **What is automatic:**
 - `self`-method calls from within the actor body are synchronous (no `await`)
@@ -31,7 +31,7 @@ print(session.description)                      // no await — nonisolated
 
 ---
 
-## Reentrancy Deep Dive
+## Reentrancy deep dive
 
 Actors are reentrant: when a method suspends at an `await`, other callers can run on the actor before the first method resumes. This is by design (prevents deadlock), but creates a **check-then-act hazard**.
 
@@ -73,7 +73,7 @@ actor TrackLoader {
 
 ---
 
-## Global Actors
+## Global actors
 
 A **global actor** is a singleton actor that provides a named isolation domain shared across the codebase. `@MainActor` is the canonical example: it serializes execution on the main thread.
 
@@ -101,9 +101,9 @@ class RenderPipeline {
 
 ---
 
-## @concurrent Attribute (SE-0461)
+## @concurrent attribute (SE-0461)
 
-`@concurrent` marks a function or closure as running on the Swift cooperative thread pool — explicitly not inheriting the caller's isolation context.
+`@concurrent` marks a function or closure as running on the Swift cooperative thread pool: explicitly not inheriting the caller's isolation context.
 
 **Behavioral change from Swift 6.1:** In Swift 6.1, `nonisolated async` functions could inherit the caller's actor context in some cases. SE-0461 makes the break explicit and opt-in.
 
@@ -118,12 +118,12 @@ func processInBackground(_ data: Data) async -> ProcessedResult {
 
 **Decision checklist:**
 - Is this function CPU-intensive and safe to parallelize? Use `@concurrent`.
-- Does it need to read/write actor state? Do not use `@concurrent` — keep actor isolation.
+- Does it need to read/write actor state? Do not use `@concurrent`: keep actor isolation.
 - Is it a nonisolated utility used by many actors? `@concurrent` makes the intent explicit and prevents accidental isolation inheritance.
 
 ---
 
-## Isolated Conformances (SE-0470)
+## Isolated conformances (SE-0470)
 
 Protocol conformances can now be scoped to a specific actor's isolation domain. The conformance is only usable from within that actor.
 
@@ -144,7 +144,7 @@ This eliminates the previous workaround of marking the protocol method `@MainAct
 
 ---
 
-## Default MainActor Isolation (SE-0466)
+## Default MainActor isolation (SE-0466)
 
 The compiler flag `-default-isolation MainActor` (or the module-level `@MainActor` annotation) makes every declaration in the target implicitly `@MainActor` unless otherwise annotated.
 
@@ -163,7 +163,7 @@ class ViewModel {
 }
 ```
 
-**When to apply:** Large UIKit/SwiftUI app targets where nearly all code runs on the main actor. Enable per-target in Xcode via "Swift Compiler — Other Flags". Do not apply to library targets shared across threading contexts.
+**When to apply:** Large UIKit/SwiftUI app targets where nearly all code runs on the main actor. Enable per-target in Xcode via "Swift Compiler: Other Flags". Do not apply to library targets shared across threading contexts.
 
 ---
 
@@ -171,7 +171,7 @@ class ViewModel {
 
 `Task.immediate` starts executing synchronously on the caller's current executor until it hits its first suspension point, then continues asynchronously.
 
-This differs from `Task { }`, which always hops to the cooperative thread pool before starting — creating an observable delay.
+This differs from `Task { }`, which always hops to the cooperative thread pool before starting: creating an observable delay.
 
 ```swift
 // Task { } — schedules asynchronously, control returns to caller immediately
@@ -181,7 +181,7 @@ Task { await updateUI() }  // updateUI() may not start before next runloop turn
 Task.immediate { await updateUI() }  // updateUI() runs synchronously until first await
 ```
 
-**Use case:** Replacing `DispatchQueue.main.async { }` in `@MainActor` code when you need the work to begin in the current runloop turn — for example, starting an animation immediately or updating state before the next layout pass.
+**Use case:** Replacing `DispatchQueue.main.async { }` in `@MainActor` code when you need the work to begin in the current runloop turn: for example, starting an animation immediately or updating state before the next layout pass.
 
 ---
 
@@ -203,6 +203,6 @@ actor ResourceManager {
 }
 ```
 
-**Without `isolated deinit`:** The default actor `deinit` is `nonisolated` and cannot safely access `openHandles` — doing so produces a compiler error in Swift 6 mode.
+**Without `isolated deinit`:** The default actor `deinit` is `nonisolated` and cannot safely access `openHandles`: doing so produces a compiler error in Swift 6 mode.
 
 **Constraint:** `isolated deinit` cannot contain `await` expressions. If async cleanup is needed, store a cleanup task or use a `withTaskGroup` pattern triggered before the actor is released.

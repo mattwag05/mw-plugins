@@ -1,4 +1,4 @@
-# AppleScript vs JXA: Complete Comparison
+# AppleScript vs JXA: complete comparison
 
 Detailed comparison of AppleScript and JXA (JavaScript for Automation) for macOS automation.
 
@@ -6,9 +6,9 @@ Detailed comparison of AppleScript and JXA (JavaScript for Automation) for macOS
 
 Both AppleScript and JXA provide access to the same application scripting dictionaries and capabilities. The choice is primarily about syntax preference and integration requirements.
 
-## Syntax Comparison
+## Syntax comparison
 
-### Accessing Applications
+### Accessing applications
 
 **AppleScript:**
 ```applescript
@@ -23,7 +23,7 @@ const Mail = Application('Mail')
 // commands here
 ```
 
-### Getting Properties
+### Getting properties
 
 **AppleScript:**
 ```applescript
@@ -40,7 +40,7 @@ const messageCount = Mail.inbox().messages().length
 const firstSubject = Mail.inbox().messages()[0].subject()
 ```
 
-### Creating Objects
+### Creating objects
 
 **AppleScript:**
 ```applescript
@@ -63,7 +63,7 @@ Mail.outgoingMessages.push(msg)
 msg.toRecipients.push(Mail.Recipient({ address: "user@example.com" }))
 ```
 
-### Loops and Iteration
+### Loops and iteration
 
 **AppleScript:**
 ```applescript
@@ -111,7 +111,7 @@ if (Mail.inbox().unreadCount() > 0) {
 }
 ```
 
-### Lists and Arrays
+### Lists and arrays
 
 **AppleScript:**
 ```applescript
@@ -132,9 +132,9 @@ const subjects = messages.map(msg => msg.subject())
 return subjects
 ```
 
-## Output Formats
+## Output formats
 
-### AppleScript Output
+### AppleScript output
 
 AppleScript returns plain text that requires parsing:
 
@@ -152,7 +152,7 @@ const output = await runAppleScript(script)
 // Requires custom parsing of AppleScript list format
 ```
 
-### JXA Output
+### JXA output
 
 JXA can return JSON-serialized data:
 
@@ -174,7 +174,7 @@ const output = await runJXA<{subject: string, sender: string}>(script)
 // output is already parsed as { subject: "Important Message", sender: "sender@example.com" }
 ```
 
-## Error Handling
+## Error handling
 
 ### AppleScript
 
@@ -199,9 +199,9 @@ try {
 }
 ```
 
-## Advanced Features
+## Advanced features
 
-### System Events
+### System events
 
 **AppleScript:**
 ```applescript
@@ -216,7 +216,7 @@ const System = Application('System Events')
 const isRunning = System.processes.byName('Mail').exists()
 ```
 
-### File Operations
+### File operations
 
 **AppleScript:**
 ```applescript
@@ -231,7 +231,7 @@ app.includeStandardAdditions = true
 const contents = app.read(Path('/path/to/file.txt'))
 ```
 
-### Dialogs and User Interaction
+### Dialogs and user interaction
 
 **AppleScript:**
 ```applescript
@@ -247,7 +247,7 @@ const response = app.displayDialog('Enter your name:', { defaultAnswer: '' })
 const userName = response.textReturned
 ```
 
-## Performance Comparison
+## Performance comparison
 
 Both languages have similar performance characteristics since they use the same underlying Apple Event system.
 
@@ -264,7 +264,7 @@ Performance tips apply to both:
 - Process in batches for large datasets
 - Cache results when possible
 
-## Documentation and Resources
+## Documentation and resources
 
 ### AppleScript
 
@@ -296,7 +296,7 @@ Performance tips apply to both:
 - [Scripting from the Command Line](https://developer.apple.com/library/archive/technotes/tn2065/_index.html)
 - Community-driven examples on GitHub
 
-## Migration Guide
+## Migration guide
 
 ### Converting AppleScript to JXA
 
@@ -334,23 +334,23 @@ for (const msg of unreadList) {
 
 ## Recommendations
 
-### Use JXA When:
+### Use JXA when:
 
-✅ Building TypeScript/Bun applications
-✅ Need JSON output for parsing
-✅ Familiar with JavaScript
-✅ Want type-safe integration
-✅ Creating new automations from scratch
+Yes Building TypeScript/Bun applications
+Yes Need JSON output for parsing
+Yes Familiar with JavaScript
+Yes Want type-safe integration
+Yes Creating new automations from scratch
 
-### Use AppleScript When:
+### Use AppleScript when:
 
-✅ Adapting existing AppleScript code
-✅ Following Apple documentation examples
-✅ Prefer natural language syntax
-✅ Working with AppleScript-only resources
-✅ Need extensive documentation
+Yes Adapting existing AppleScript code
+Yes Following Apple documentation examples
+Yes Prefer natural language syntax
+Yes Working with AppleScript-only resources
+Yes Need extensive documentation
 
-### Hybrid Approach:
+### Hybrid approach:
 
 For some projects, you may use both:
 - JXA for data retrieval (JSON output)
@@ -367,7 +367,7 @@ await runAppleScript(documentedAppleScript)
 
 ## Troubleshooting
 
-### Common Issues
+### Common issues
 
 **Issue: JXA object method not working**
 ```javascript

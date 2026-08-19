@@ -1,10 +1,11 @@
 ---
 name: mail-automation
-description: This skill should be used when the user asks to "automate Apple Mail", "read emails programmatically", "create email drafts", "check unread count", "send email from Mail app", "access mailboxes", "search inbox", "filter messages", or mentions Mail.app automation, email scripting, or macOS email workflows.
-version: 1.0.0
+description: Use when the user asks to "automate Apple Mail", "read emails programmatically", "create email drafts", "check unread count", "send email from Mail app", "access mailboxes", "search inbox", "filter messages", or mentions Mail.app automation, email scripting, or macOS email workflows.
+metadata:
+  version: "1.0.0"
 ---
 
-# Apple Mail Automation
+# Apple Mail automation
 
 Automate Apple Mail using JXA (JavaScript for Automation) for reading, composing, searching, and managing email programmatically.
 
@@ -19,20 +20,20 @@ Apple Mail provides a complete scripting dictionary accessible via JXA, enabling
 - **Mail.app running** (most operations require the app to be open)
 - **macos-automation-core** loaded for `runJXA<T>()` pattern
 
-## Core Capabilities
+## Core capabilities
 
 | Category | Operations | JXA Support |
 |----------|------------|-------------|
-| Reading | Access inbox/mailboxes, read properties, check status | ✅ Full |
-| Composing | Create drafts, set recipients, add content | ✅ Full |
-| Sending | Send messages programmatically | ✅ Full |
-| Searching | Filter by date, status, sender, subject | ✅ Full |
-| Accounts | List accounts, access properties | ✅ Full |
-| Attachments | Read attachment metadata, access files | ✅ Full |
+| Reading | Access inbox/mailboxes, read properties, check status | Yes Full |
+| Composing | Create drafts, set recipients, add content | Yes Full |
+| Sending | Send messages programmatically | Yes Full |
+| Searching | Filter by date, status, sender, subject | Yes Full |
+| Accounts | List accounts, access properties | Yes Full |
+| Attachments | Read attachment metadata, access files | Yes Full |
 
-## Quick Reference
+## Quick reference
 
-### Common Operations
+### Common operations
 
 | Task | JXA Pattern |
 |------|-------------|
@@ -47,7 +48,7 @@ Apple Mail provides a complete scripting dictionary accessible via JXA, enabling
 | Add recipient | `msg.toRecipients.push(...)` |
 | Send message | `msg.send()` |
 
-### Mailbox Access
+### Mailbox access
 
 ```javascript
 const Mail = Application('Mail')
@@ -62,7 +63,7 @@ const mailbox = Mail.mailboxes.byName('Archive')
 const allMailboxes = Mail.mailboxes()
 ```
 
-## TypeScript Integration
+## TypeScript integration
 
 Recommended pattern using type-safe wrapper:
 
@@ -99,9 +100,9 @@ async function getRecentEmails(limit: number = 10): Promise<Email[]> {
 }
 ```
 
-## Common Patterns
+## Common patterns
 
-### Pattern 1: Check Unread Count
+### Pattern 1: check unread count
 
 ```typescript
 async function getUnreadCount(): Promise<number> {
@@ -113,7 +114,7 @@ async function getUnreadCount(): Promise<number> {
 }
 ```
 
-### Pattern 2: Read Recent Messages
+### Pattern 2: read recent messages
 
 ```typescript
 interface MessageSummary {
@@ -141,7 +142,7 @@ async function getRecentMessages(limit: number = 10): Promise<MessageSummary[]> 
 }
 ```
 
-### Pattern 3: Filter by Criteria
+### Pattern 3: filter by criteria
 
 ```typescript
 async function getUnreadMessages(limit: number = 10): Promise<Email[]> {
@@ -163,7 +164,7 @@ async function getUnreadMessages(limit: number = 10): Promise<Email[]> {
 }
 ```
 
-### Pattern 4: Filter by Date Range
+### Pattern 4: filter by date range
 
 ```typescript
 async function getRecentEmailsFromHours(hours: number = 24): Promise<Email[]> {
@@ -186,7 +187,7 @@ async function getRecentEmailsFromHours(hours: number = 24): Promise<Email[]> {
 }
 ```
 
-### Pattern 5: Create Draft Email
+### Pattern 5: create draft email
 
 ```typescript
 async function createDraft(
@@ -217,7 +218,7 @@ async function createDraft(
 }
 ```
 
-### Pattern 6: Search by Sender
+### Pattern 6: search by sender
 
 ```typescript
 async function getEmailsFromSender(senderEmail: string): Promise<Email[]> {
@@ -240,9 +241,9 @@ async function getEmailsFromSender(senderEmail: string): Promise<Email[]> {
 }
 ```
 
-## Error Handling
+## Error handling
 
-### Common Errors
+### Common errors
 
 **"Application isn't running":**
 ```typescript
@@ -279,9 +280,9 @@ if (!mailboxes.includes('Archive')) {
 }
 ```
 
-## Performance Considerations
+## Performance considerations
 
-### DO: Minimize Property Access
+### DO: minimize property access
 
 ```javascript
 // Good - access only needed properties
@@ -292,7 +293,7 @@ for (const msg of messages) {
 }
 ```
 
-### DON'T: Access All Properties
+### DON'T: access all properties
 
 ```javascript
 // Slow - gets everything
@@ -302,7 +303,7 @@ for (const msg of messages) {
 }
 ```
 
-### Batch Operations
+### Batch operations
 
 ```typescript
 // Process large message sets in batches
@@ -334,13 +335,13 @@ async function processMessagesInBatches(batchSize: number = 50) {
 
 ## Limitations
 
-### Cannot Do:
+### Cannot do:
 
-- ❌ Access Mail without Mail.app running
-- ❌ Bypass Mail.app (requires Mail.app installed and configured)
-- ❌ Direct IMAP/POP3 access (use mail client libraries instead)
-- ❌ Modify Mail.app preferences programmatically (very limited support)
-- ❌ Access mail while account is not configured
+- No Access Mail without Mail.app running
+- No Bypass Mail.app (requires Mail.app installed and configured)
+- No Direct IMAP/POP3 access (use mail client libraries instead)
+- No Modify Mail.app preferences programmatically (very limited support)
+- No Access mail while account is not configured
 
 ### Workarounds:
 
@@ -350,7 +351,7 @@ async function processMessagesInBatches(batchSize: number = 50) {
 
 **For advanced filtering:** Mail Rules in Mail.app or server-side filters
 
-## Application Client Pattern
+## Application client pattern
 
 Full TypeScript client implementation (see `examples/mail-client.ts`):
 
@@ -370,7 +371,7 @@ if (await mail.isMailRunning()) {
 }
 ```
 
-## Additional Resources
+## Additional resources
 
 - **mail-scripting-dictionary.md** - Complete Mail.app scripting API reference
 - **imap-vs-native.md** - When to use IMAP libraries vs JXA
@@ -382,7 +383,7 @@ if (await mail.isMailRunning()) {
 - **create-draft.jxa** - Draft creation script
 - **search-messages.jxa** - Message search patterns
 
-## Next Steps
+## Next steps
 
 Combine with other automation skills:
 - **calendar-automation** - Create emails based on calendar events

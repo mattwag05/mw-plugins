@@ -1,10 +1,10 @@
-# Modern Swift Features (6.2–6.4)
+# Modern Swift features (6.2-6.4)
 
-Beyond the concurrency model, Swift 6.2–6.4 introduce several language features that improve expressiveness, performance, and correctness. These are independent of actors and `async`/`await` but frequently appear alongside them in modern Swift code. For concurrency-specific 6.3/6.4 changes, see `swift-6.3-6.4-changes.md`.
+Beyond the concurrency model, Swift 6.2-6.4 introduce several language features that improve expressiveness, performance, and correctness. These are independent of actors and `async`/`await` but frequently appear alongside them in modern Swift code. For concurrency-specific 6.3/6.4 changes, see `swift-6.3-6.4-changes.md`.
 
 ---
 
-## Typed Throws (SE-0413)
+## Typed throws (SE-0413)
 
 Functions can now declare the exact error type they throw:
 
@@ -12,7 +12,7 @@ Functions can now declare the exact error type they throw:
 func parse(_ input: String) throws(ParseError) -> AST { ... }
 ```
 
-The caller receives a `ParseError` directly — no casting from `any Error` required.
+The caller receives a `ParseError` directly: no casting from `any Error` required.
 
 **When to use vs untyped throws:**
 
@@ -20,7 +20,7 @@ Use typed throws when your function has a closed, well-defined error domain: par
 
 **Typed throws is contagious upward:** If a function calls a `throws(ParseError)` function and wants to rethrow, its own signature must also declare `throws(ParseError)` (or a supertype). Mixing typed-throw callees in a single function that rethrows means you need a common error type or fall back to untyped `throws`.
 
-**Good fit:** Library code with limited error domains — network response parsing, configuration file loading, structured data decoding.
+**Good fit:** Library code with limited error domains: network response parsing, configuration file loading, structured data decoding.
 
 ---
 
@@ -34,9 +34,9 @@ var rgb: InlineArray<3, UInt8> = [255, 128, 0]
 
 The size is part of the type. The compiler allocates storage on the stack, avoiding a heap allocation entirely.
 
-**Use when:** You know the count at compile time and care about allocation performance — pixel buffers, small coordinate tuples, fixed-length protocol fields, ring buffer slots.
+**Use when:** You know the count at compile time and care about allocation performance: pixel buffers, small coordinate tuples, fixed-length protocol fields, ring buffer slots.
 
-**Limits:** No dynamic resizing. Size must be a literal integer, not a variable. `InlineArray` does not conform to `Collection` the same way `Array` does — check available APIs before assuming equivalence.
+**Limits:** No dynamic resizing. Size must be a literal integer, not a variable. `InlineArray` does not conform to `Collection` the same way `Array` does: check available APIs before assuming equivalence.
 
 **Not a replacement for `Array`:** For any variable-length or heap-managed data, `Array` remains correct. `InlineArray` is a targeted performance tool.
 
@@ -58,13 +58,13 @@ someObject.onEvent = { [weak let self] in
 
 **What this eliminates:** The previous pattern required `weak var` for stored properties and `[weak self]` in closures followed by `guard let self = self else { return }` or optional chaining. `weak let` signals that the reference is intentionally weak and will not be reassigned after initialization, without requiring it to be a `var`.
 
-**Concurrency payoff:** because a `weak let` cannot be reassigned, a class whose only obstacle to `Sendable` was a mutable `weak var` can switch to `weak let` and earn proper compiler-checked `Sendable` — dropping an `@unchecked Sendable` escape hatch. See `swift-6.3-6.4-changes.md`.
+**Concurrency payoff:** because a `weak let` cannot be reassigned, a class whose only obstacle to `Sendable` was a mutable `weak var` can switch to `weak let` and earn proper compiler-checked `Sendable`: dropping an `@unchecked Sendable` escape hatch. See `swift-6.3-6.4-changes.md`.
 
 **Practical effect:** Cleaner capture lists, fewer intermediate `guard let` rebindings, and clearer intent at the declaration site.
 
 ---
 
-## Task Naming
+## Task naming
 
 Long-running tasks can be given human-readable names:
 
@@ -80,7 +80,7 @@ Task(name: "fetch-user-profile") {
 
 ---
 
-## Swift Testing Enhancements
+## Swift testing enhancements
 
 Swift Testing (the `Testing` module, not XCTest) adds several capabilities in 6.2:
 
@@ -116,7 +116,7 @@ Each argument value runs as a separate test case with its own pass/fail result. 
 
 ---
 
-## Non-Copyable Types (`~Copyable`)
+## Non-copyable types (`~copyable`)
 
 Structs and enums can opt out of the default copy-on-assign behavior:
 
@@ -138,10 +138,10 @@ struct FileHandle: ~Copyable {
 
 **Method modifiers:**
 
-- `consuming` — the method takes ownership; the value cannot be used after the call.
-- `borrowing` — the method reads without taking ownership; the caller retains the value.
-- `mutating` — same as today; modifies in place.
+- `consuming`: the method takes ownership; the value cannot be used after the call.
+- `borrowing`: the method reads without taking ownership; the caller retains the value.
+- `mutating`: same as today; modifies in place.
 
-**`deinit` is deterministic:** Unlike class `deinit` (which waits for ARC to reach zero), a `~Copyable` struct's `deinit` runs at the exact scope exit where the value is consumed. This makes it suitable for resources that must be released in a predictable order — file descriptors, locks, GPU command buffers.
+**`deinit` is deterministic:** Unlike class `deinit` (which waits for ARC to reach zero), a `~Copyable` struct's `deinit` runs at the exact scope exit where the value is consumed. This makes it suitable for resources that must be released in a predictable order: file descriptors, locks, GPU command buffers.
 
 **When to reach for `~Copyable`:** Wrapping OS resources (file handles, sockets, memory-mapped regions), implementing lock types, or any abstraction where accidental copying would be a semantic error rather than a performance concern.

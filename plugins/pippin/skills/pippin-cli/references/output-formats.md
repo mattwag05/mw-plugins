@@ -1,4 +1,4 @@
-# Pippin Output Formats
+# Pippin output formats
 
 All pippin commands that produce data support `--format <mode>`.
 
@@ -47,7 +47,7 @@ Use when: you want all fields, human-inspectable, piped to `jq`.
 ## agent (envelope v1)
 
 Compact JSON wrapped in a **versioned envelope**. The previous raw payload now lives under
-`data` — parse `.data`, not the top level.
+`data`: parse `.data`, not the top level.
 
 ```bash
 pippin calendar today --format agent
@@ -58,13 +58,13 @@ pippin calendar today --format agent
 ```
 
 Envelope fields:
-- `v` — schema version (currently `1`). Bumps on any breaking change.
-- `status` — `ok` or `error`. **Branch on this first.**
-- `duration_ms` — wall-clock time for the call.
-- `data` — the payload (same shape the old bare output had). Present on success.
-- `error` — `{code, message, remediation?}` on failure. `code` is stable + snake_case
+- `v`: schema version (currently `1`). Bumps on any breaking change.
+- `status`: `ok` or `error`. **Branch on this first.**
+- `duration_ms`: wall-clock time for the call.
+- `data`: the payload (same shape the old bare output had). Present on success.
+- `error`: `{code, message, remediation?}` on failure. `code` is stable + snake_case
   (e.g. `access_denied`, `not_found`, `timeout`) and mirrors the process exit code.
-- `warnings` — optional array of non-fatal advisories (e.g. partial-results / soft-timeout
+- `warnings`: optional array of non-fatal advisories (e.g. partial-results / soft-timeout
   notices). Data is still valid but may be incomplete.
 
 Use when: an agent is the consumer. Saves tokens vs. pretty-printed JSON, and gives a
@@ -74,12 +74,12 @@ machine-stable success/error contract.
 - `notes show --format agent`: `data` carries `plainText` instead of the HTML `body` to
   avoid large payloads. Fields: `id, title, plainText, folder, modificationDate`.
 - Action results (create/edit/delete/complete/send/move/mark): `data` is the compact
-  `{success, action, details}` object — still inside the envelope.
+  `{success, action, details}` object: still inside the envelope.
 - Project further with `--fields a,b,c` to trim `data` to just those keys.
 
 ---
 
-## When to Use Each Format
+## When to use each format
 
 | Scenario | Format |
 |----------|--------|
@@ -92,7 +92,7 @@ machine-stable success/error contract.
 
 ---
 
-## Notes-Specific Behavior
+## Notes-specific behavior
 
 `pippin notes show` returns different fields in agent mode:
 

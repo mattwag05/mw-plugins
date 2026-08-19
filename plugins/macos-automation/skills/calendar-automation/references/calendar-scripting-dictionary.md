@@ -1,6 +1,6 @@
-# Calendar.app Scripting Dictionary
+# Calendar.app scripting dictionary
 
-## Core Objects
+## Core objects
 
 ### Calendar
 **Properties:**
@@ -34,7 +34,7 @@ const event = Calendar.Event({
 cal.events.push(event)
 ```
 
-## Common Patterns
+## Common patterns
 
 **List calendars:**
 ```javascript

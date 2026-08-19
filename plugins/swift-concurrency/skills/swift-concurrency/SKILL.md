@@ -1,13 +1,16 @@
 ---
+name: swift-concurrency
 description: >
   Activate when writing or reviewing Swift code containing async, await, actor,
   Sendable, @Sendable, Task, @MainActor, @concurrent, nonisolated, DispatchQueue,
   DispatchGroup, withCheckedContinuation, withTaskGroup, AsyncSequence, or when
   the user asks about Swift concurrency, strict concurrency checking, data races,
   actor isolation, Swift 6 migration, or approachable concurrency.
+metadata:
+  version: "1.2.0"
 ---
 
-# Swift 6.4 Concurrency Patterns
+# Swift 6.4 concurrency patterns
 
 This skill ensures every Swift concurrency pattern you generate is correct under
 Swift 6.4 strict concurrency. Read it before writing or reviewing any async/actor code.
@@ -21,43 +24,43 @@ and the [[swift-6-concurrency-migration-guide]] harvested in the vault.
 
 ---
 
-## Approachable Concurrency Model (Swift 6.2+)
+## Approachable concurrency model (Swift 6.2+)
 
-Swift 6.2 introduced "approachable concurrency" — a deliberate three-phase model
+Swift 6.2 introduced "approachable concurrency": a deliberate three-phase model
 designed so developers adopt only the complexity they need. It remains the baseline
 mental model in 6.3/6.4.
 
-**Phase A — Single-threaded default (SE-0466)**
+**Phase A: Single-threaded default (SE-0466)**
 When you compile with `-Xswiftc -default-isolation MainActor` (or enable the
 `DefaultIsolation` feature flag), every type without explicit isolation is implicitly
 `@MainActor`. This eliminates the majority of Sendable warnings immediately.
 Use this phase for UI-heavy apps and command-line tools where parallelism is rare.
 
-**Phase B — Async/await**
+**Phase B: Async/await**
 Add `async`/`await` for sequential concurrency without crossing isolation boundaries.
 `async` functions on the main actor stay on the main actor. Use `Task { }` to launch
 async work from sync context; the task inherits the caller's actor isolation.
 
-**Phase C — @concurrent for explicit parallelism (SE-0461)**
+**Phase C: @concurrent for explicit parallelism (SE-0461)**
 Only reach for `@concurrent` when you genuinely need background execution. This
 attribute moves a function to the global executor regardless of the caller's isolation.
 Use it for CPU-bound work (image processing, JSON parsing of large payloads,
 Process/pipe runners) that must not block the main actor.
 
 **Decision rule:** Start at Phase A. Add `@concurrent` only for specific functions
-confirmed to be slow. Avoid `Task.detached` — it loses actor isolation context and
+confirmed to be slow. Avoid `Task.detached`: it loses actor isolation context and
 structured concurrency lifetime guarantees.
 
 ---
 
-## The @concurrent Attribute (SE-0461)
+## The @concurrent attribute (SE-0461)
 
 **Breaking change in Swift 6.2:** `nonisolated async` functions now run on the
 *caller's* actor by default, not on the global executor. This prevents accidental
-main-actor blocking in prior Swift versions — but it also means code written before
+main-actor blocking in prior Swift versions, but it also means code written before
 6.2 may now block the caller unexpectedly.
 
-**Before Swift 6.2 (legacy — DO NOT generate):**
+**Before Swift 6.2 (legacy: DO NOT generate):**
 ```swift
 nonisolated func processPayload(_ data: Data) async -> Result { ... }
 // Ran on global executor — safe but implicit
@@ -88,7 +91,7 @@ Swift 6.3 (2026-03-24) was mostly non-concurrency (C interop via `@c`, module
 selectors, performance attributes, the Android SDK). Swift 6.4 (WWDC 2026) is a
 concurrency-ergonomics release. Generate the following patterns when targeting 6.4.
 
-**Async `defer` (SE-0493)** — `defer` bodies in an `async` function may now `await`.
+**Async `defer` (SE-0493)**: `defer` bodies in an `async` function may now `await`.
 Prefer it for asynchronous cleanup instead of a manual do/catch:
 ```swift
 func importArticles() async throws {
@@ -98,17 +101,17 @@ func importArticles() async throws {
 }
 ```
 
-**Task cancellation shields (SE-0504)** — wrap cleanup/rollback that must finish even
+**Task cancellation shields (SE-0504)**: wrap cleanup/rollback that must finish even
 when the surrounding task is cancelled. Inside the shield `Task.isCancelled` reads `false`:
 ```swift
 await withTaskCancellationShield {
     await database.rollback()   // completes even if the parent task was cancelled
 }
 ```
-Use sparingly — only for cleanup that would corrupt state if interrupted. Do **not**
+Use sparingly: only for cleanup that would corrupt state if interrupted. Do **not**
 wrap ordinary work in a shield to "avoid cancellation"; that defeats structured concurrency.
 
-**Dropped-error warning + typed-throws `Task` (SE-0520)** — a throwing `Task` whose
+**Dropped-error warning + typed-throws `Task` (SE-0520)**: a throwing `Task` whose
 error is neither handled nor stored now warns. Either handle it or keep the handle:
 ```swift
 // ⚠️ 6.4 warning — thrown error silently dropped
@@ -121,75 +124,75 @@ let task: Task<Void, any Error> = Task { try await importArticles() }
 ```
 Tasks can now also pin their failure type: `Task<String, URLError> { … }`.
 
-**Async `Result` (SE-0530)** — capture an async throwing call into a `Result`:
+**Async `Result` (SE-0530)**: capture an async throwing call into a `Result`:
 ```swift
 let result = await Result { try await importArticles() }
 ```
 
-**`~Sendable` explicit non-Sendable (SE-0518)** — document *intentional*
+**`~Sendable` explicit non-Sendable (SE-0518)**: document *intentional*
 non-conformance and suppress automatic `Sendable` inference:
 ```swift
 enum ExecutionResult: ~Sendable { case success; case failure(NonSendableError) }
 ```
 
-**`weak let` (SE-0481, landed in 6.3)** — immutable weak references. A class that
+**`weak let` (SE-0481, landed in 6.3)**: immutable weak references. A class that
 needed `@unchecked Sendable` only because of a `weak var` can switch to `weak let`
 and qualify for proper `Sendable` checking (see the Sendable hierarchy below).
 
 ---
 
-## Sendable Enforcement Hierarchy
+## Sendable enforcement hierarchy
 
-Apply in order — stop at the first strategy that fits. Lower numbers are always preferred.
+Apply in order: stop at the first strategy that fits. Lower numbers are always preferred.
 
-1. **Proper `Sendable` conformance** — value types (`struct`, `enum`) with all-Sendable
+1. **Proper `Sendable` conformance**: value types (`struct`, `enum`) with all-Sendable
    stored properties get it for free under SE-0418. Add `extension Foo: Sendable {}` to
    make it explicit and document intent.
 
-2. **Move to an `actor`** — mutable reference types that are accessed from multiple
+2. **Move to an `actor`**: mutable reference types that are accessed from multiple
    isolation domains belong in actors. Let the compiler enforce thread safety.
 
-3. **`sending` parameter/return annotation (SE-0430)** — when you need to transfer
+3. **`sending` parameter/return annotation (SE-0430)**: when you need to transfer
    ownership of a non-Sendable value across isolation boundaries exactly once.
-   `func enqueue(_ work: sending Work)` — the caller cannot use `work` after the call.
+   `func enqueue(_ work: sending Work)`: the caller cannot use `work` after the call.
 
-4. **`@Sendable` closure** — for closure parameters that cross boundaries.
+4. **`@Sendable` closure**: for closure parameters that cross boundaries.
    `func onComplete(_ handler: @Sendable () -> Void)`.
 
-5. **`nonisolated(unsafe)`** — only for values protected by an external lock/atomic
+5. **`nonisolated(unsafe)`**: only for values protected by an external lock/atomic
    not visible to the compiler. Add a comment naming the lock. Never use without one.
 
-6. **`@unchecked Sendable`** — last resort, only for third-party types you cannot modify
+6. **`@unchecked Sendable`**: last resort, only for third-party types you cannot modify
    (e.g. wrapping legacy ObjC types with known-safe threading). Document why in a comment.
    **Never generate this for your own types without a lock protecting all mutation.**
 
 ---
 
-## Feature Flags Quick Reference
+## Feature flags quick reference
 
 Enable in `Package.swift` via `.enableUpcomingFeature("FlagName")` inside `swiftSettings`.
 Xcode: Build Settings → Swift Compiler - Upcoming Features.
 
 | Flag | SE | One-line effect | Risk |
 |---|---|---|---|
-| `ExistentialAny` | SE-0352 | Requires `any Protocol` syntax for existentials | Low — mechanical rename |
-| `StrictConcurrency` | SE-0337 | Full actor isolation checking (Swift 6 level) | High — expect many warnings |
+| `ExistentialAny` | SE-0352 | Requires `any Protocol` syntax for existentials | Low: mechanical rename |
+| `StrictConcurrency` | SE-0337 | Full actor isolation checking (Swift 6 level) | High: expect many warnings |
 | `GlobalActorIsolatedTypesUsability` | SE-0434 | Eases restrictions on global-actor-isolated types in generic code | Low |
-| `DefaultIsolation` | SE-0466 | Makes `@MainActor` the default for all types (approachable concurrency Phase A) | Medium — changes semantics |
-| `NonisolatedNonsendingByDefault` | SE-0461 | `nonisolated async` stays on caller's actor; use `@concurrent` for global executor | Medium — changes execution context |
+| `DefaultIsolation` | SE-0466 | Makes `@MainActor` the default for all types (approachable concurrency Phase A) | Medium: changes semantics |
+| `NonisolatedNonsendingByDefault` | SE-0461 | `nonisolated async` stays on caller's actor; use `@concurrent` for global executor | Medium: changes execution context |
 
 **Recommended adoption order:**
-1. `ExistentialAny` — no concurrency impact, purely syntactic
-2. `DefaultIsolation` — largest benefit/noise ratio for single-threaded apps
-3. `GlobalActorIsolatedTypesUsability` — unblocks generic code
-4. `NonisolatedNonsendingByDefault` — requires auditing all `nonisolated async` functions
-5. `StrictConcurrency` — enable last; fix remaining warnings before enabling Swift 6 mode
+1. `ExistentialAny`: no concurrency impact, purely syntactic
+2. `DefaultIsolation`: largest benefit/noise ratio for single-threaded apps
+3. `GlobalActorIsolatedTypesUsability`: unblocks generic code
+4. `NonisolatedNonsendingByDefault`: requires auditing all `nonisolated async` functions
+5. `StrictConcurrency`: enable last; fix remaining warnings before enabling Swift 6 mode
 
 Do **not** jump straight to `StrictConcurrency`. Fix each flag's warnings before adding the next.
 
 ---
 
-## Anti-Patterns — NEVER Generate
+## Anti-patterns: NEVER generate
 
 **1. Blanket `@unchecked Sendable` on your own mutable types**
 ```swift
@@ -238,7 +241,7 @@ await withTaskGroup(of: Void.self) { group in ... }
 ```
 Fix: Pick one. Prefer structured concurrency; wrap legacy GCD in `withCheckedContinuation`.
 
-**8. `DispatchSemaphore.wait()` inside `Task.detached` — thread pool starvation**
+**8. `DispatchSemaphore.wait()` inside `Task.detached`: thread pool starvation**
 ```swift
 // WRONG — Task.detached still runs on the cooperative thread pool
 // blocking with a semaphore starves other tasks
@@ -260,7 +263,7 @@ try await withCheckedThrowingContinuation { continuation in
 
 ---
 
-## Actor Reentrancy
+## Actor reentrancy
 
 Actors suspend on `await` and can interleave with other callers. The most common bug:
 check-then-act on actor state across an `await`.
@@ -294,14 +297,14 @@ See `examples/actor-reentrancy.swift` for a complete runnable example.
 
 ---
 
-## GCD Migration Decision Tree
+## GCD migration decision tree
 
 | Legacy pattern | Modern (6.2+) replacement |
 |---|---|
 | `DispatchQueue.global().async { }` | `@concurrent func` + `Task { await fn() }` |
 | `DispatchQueue.main.async { }` | Direct call in `@MainActor` context |
 | `DispatchGroup.enter/leave` | `withTaskGroup(of: T.self) { }` |
-| `DispatchSemaphore.wait()` | `async let` or `TaskGroup`; **never** semaphore in async — deadlocks |
+| `DispatchSemaphore.wait()` | `async let` or `TaskGroup`; **never** semaphore in async: deadlocks |
 | `process.waitUntilExit()` | `withCheckedThrowingContinuation` + `@concurrent` |
 | Completion handler `func(Result) -> Void` | `async throws -> Result` |
 | `OperationQueue` | `TaskGroup` with `maxConcurrentTasks` |
@@ -311,7 +314,7 @@ full annotated migrations.
 
 ---
 
-## SwiftLint Concurrency Rules
+## SwiftLint concurrency rules
 
 Four opt-in SwiftLint rules are relevant to Swift 6.4 concurrency. Enable them in `.swiftlint.yml`:
 
@@ -324,11 +327,11 @@ opt_in_rules:
 # - redundant_sendable            # removes @unchecked Sendable where not needed
 ```
 
-Run `swiftlint --fix` after enabling — `redundant_sendable` has an auto-correction.
+Run `swiftlint --fix` after enabling: `redundant_sendable` has an auto-correction.
 
 ---
 
-## Cross-References
+## Cross-references
 
 | Topic | File |
 |---|---|

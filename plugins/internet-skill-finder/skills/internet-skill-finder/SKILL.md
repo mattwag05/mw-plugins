@@ -11,24 +11,25 @@ description: >-
   skills, or browsing available agent capabilities. Even if the user just
   describes a task and you suspect a community skill might exist, consider
   using this to check.
-version: 1.0.0
+metadata:
+  version: "1.0.0"
 ---
 
-# Internet Skill Finder
+# Internet skill finder
 
 Search 7 verified GitHub repositories for Agent Skills, including the official Anthropic skills repo and top community collections.
 
-## How to Search
+## How to search
 
 Run the fetch script via Bash to search for skills matching the user's query:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/fetch_skills.py" --search "keyword"
+python3 "scripts/fetch_skills.py" --search "keyword"
 ```
 
 Replace `"keyword"` with terms relevant to what the user is looking for. Use multiple words for broader matches (e.g., `--search "react testing"`).
 
-## Available Commands
+## Available commands
 
 | Command | Purpose |
 |---------|---------|
@@ -48,7 +49,7 @@ Replace `"keyword"` with terms relevant to what the user is looking for. Use mul
 3. **Deep-dive if interested**: If a result looks promising, run `--deep-dive` to get full details.
 4. **Suggest alternatives**: If no matches, suggest broadening the search terms or listing all skills with `--list`.
 
-## Presenting Results
+## Presenting results
 
 Format each matching skill as:
 
@@ -60,26 +61,26 @@ Format each matching skill as:
 **URL**: [github_url]
 ```
 
-## When No Results Found
+## When no results found
 
 - Suggest alternative or broader search terms
 - Offer to list all available skills for browsing
 - Mention that the user can create a custom skill
 
-## Data Sources
+## Data sources
 
 The script automatically selects the best available data source:
 
-1. **gh CLI** (15,000 req/hr) — auto-detected, always preferred
-2. **Offline cache** (unlimited) — default fallback, no network needed
-3. **GITHUB_TOKEN** (5,000 req/hr) — with `--online` flag
+1. **gh CLI** (15,000 req/hr): auto-detected, always preferred
+2. **Offline cache** (unlimited): default fallback, no network needed
+3. **GITHUB_TOKEN** (5,000 req/hr): with `--online` flag
 
-## Monitored Repositories
+## Monitored repositories
 
-1. **anthropics/skills** — Official Anthropic skills (81k+ stars)
-2. **obra/superpowers** — Dev methodology framework (68k+ stars)
-3. **ComposioHQ/awesome-claude-skills** — 800+ automation skills (39k+ stars)
-4. **vercel-labs/agent-skills** — React/Next.js skills (21k+ stars)
-5. **K-Dense-AI/claude-scientific-skills** — 150+ scientific skills (11k+ stars)
-6. **travisvn/awesome-claude-skills** — Curated link directory (8k+ stars)
-7. **BehiSecc/awesome-claude-skills** — Curated skill list (6k+ stars)
+1. **anthropics/skills**: Official Anthropic skills (81k+ stars)
+2. **obra/superpowers**: Dev methodology framework (68k+ stars)
+3. **ComposioHQ/awesome-claude-skills**: 800+ automation skills (39k+ stars)
+4. **vercel-labs/agent-skills**: React/Next.js skills (21k+ stars)
+5. **K-Dense-AI/claude-scientific-skills**: 150+ scientific skills (11k+ stars)
+6. **travisvn/awesome-claude-skills**: Curated link directory (8k+ stars)
+7. **BehiSecc/awesome-claude-skills**: Curated skill list (6k+ stars)

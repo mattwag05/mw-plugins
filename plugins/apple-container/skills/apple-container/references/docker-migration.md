@@ -1,4 +1,4 @@
-# Docker → Apple Container: full mapping & command catalog
+# Docker → Apple container: full mapping & command catalog
 
 Grounded in `apple/container` docs (`command-reference.md`, `how-to.md`, `technical-overview.md`).
 For deep prose, the full source docs are in the CCL at `contexts/technical/apple-container/`.
@@ -27,7 +27,7 @@ For deep prose, the full source docs are in the CCL at `contexts/technical/apple
 | `docker save` / `load` | `container image save` / `load` | tar archive ↔ images |
 | `docker rmi` | `container image delete` (alias `rm`) | `--all`, `--force` |
 | `docker image prune` | `container image prune` | `--all` for unreferenced, not just dangling |
-| `docker volume create/ls/rm/prune/inspect` | `container volume create/ls/rm/prune/inspect` | ⚠ anon volumes not auto-removed by `--rm` |
+| `docker volume create/ls/rm/prune/inspect` | `container volume create/ls/rm/prune/inspect` | Warning: anon volumes not auto-removed by `--rm` |
 | `docker network create/ls/rm/prune/inspect` | `container network create/ls/rm/prune/inspect` | **macOS 26 only** |
 | `docker login` / `logout` | `container registry login` / `logout` | creds in macOS **Keychain**; `--password-stdin` |
 | `docker system df` | `container system df` | |
@@ -78,7 +78,7 @@ For deep prose, the full source docs are in the CCL at `contexts/technical/apple
 
 1. **No daemon to manage; no `docker compose`.** (Biggest migration gaps.)
 2. **Anonymous volumes** (`-v /path` or `--mount type=volume,dst=/path` with no source) get UUID names
-   (`anon-…`) and are **not** removed by `--rm` — clean up manually.
+   (`anon-…`) and are **not** removed by `--rm`: clean up manually.
 3. **Rosetta** translates x86_64 (`--arch amd64` / `--rosetta`); the builder VM uses Rosetta by default
    (toggle via the `rosetta` system property).
 4. **Partial memory ballooning:** freed guest memory isn't returned to macOS; restart long-running
@@ -88,7 +88,7 @@ For deep prose, the full source docs are in the CCL at `contexts/technical/apple
 6. **Default registry `docker.io`;** image refs without a host resolve to `docker.io/library/<name>`.
    Registry credentials are stored in the **Keychain**.
 7. **`--scheme auto`** uses HTTP for loopback/RFC1918/the local container DNS domain, HTTPS otherwise.
-8. **`container machine`** is an explicit guest VM (alias `m`) — separate concept from running a
+8. **`container machine`** is an explicit guest VM (alias `m`): separate concept from running a
    container; most workflows never touch it.
 
 ## Setup, upgrade, uninstall

@@ -1,10 +1,10 @@
-# Swift Upcoming Feature Flags
+# Swift upcoming feature flags
 
 Swift's upcoming feature flags let you adopt Swift 6 behavior incrementally while staying in Swift 5.x language mode. Each flag gates a single semantic change, so you can migrate one concern at a time before committing to the full Swift 6 language mode.
 
 ---
 
-## How to Enable
+## How to enable
 
 **Package.swift:**
 
@@ -26,13 +26,13 @@ Navigate to your target's Build Settings, search for "Upcoming Features", and fi
 
 ---
 
-## Per-Flag Details
+## Per-flag details
 
 ### 1. `ExistentialAny` (SE-0352)
 
 Existential types (protocol-typed values that erase the concrete type) must now be written with an explicit `any` prefix: `any Collection`, `any Error`, `any Sendable`.
 
-**What changes:** Bare protocol names used as types — `func process(_ items: Collection)` — become errors. The compiler can no longer silently box a value into an existential.
+**What changes:** Bare protocol names used as types: `func process(_ items: Collection)`: become errors. The compiler can no longer silently box a value into an existential.
 
 **Migration steps:**
 
@@ -97,7 +97,7 @@ nonisolated func computeHash(_ input: Data) -> String { ... }  // stays off main
 nonisolated final class BackgroundProcessor { ... }  // entire type is nonisolated
 ```
 
-**Risk: Medium.** Correct for most UI-heavy targets. Can produce unexpected main-actor requirements in utility types — audit with the compiler before enabling in library code.
+**Risk: Medium.** Correct for most UI-heavy targets. Can produce unexpected main-actor requirements in utility types: audit with the compiler before enabling in library code.
 
 ---
 
@@ -109,7 +109,7 @@ nonisolated final class BackgroundProcessor { ... }  // entire type is nonisolat
 
 **After this flag:** The function runs on whatever actor the caller is on. To explicitly dispatch to the global executor, annotate with `@concurrent`.
 
-**Migration — grep your codebase:**
+**Migration: grep your codebase:**
 
 ```bash
 grep -rn "nonisolated.*async" Sources/
@@ -121,16 +121,16 @@ For each hit, decide: should this truly run on the global executor (`@concurrent
 
 ---
 
-## Recommended Adoption Order
+## Recommended adoption order
 
-1. **`ExistentialAny`** — mechanical, low risk, cleans up protocol-as-type ambiguity before concurrency work begins.
-2. **`GlobalActorIsolatedTypesUsability`** — unlocks conformances you likely already want; no new warnings.
-3. **`DefaultIsolation`** — establishes your isolation baseline; surfaces types that need explicit annotation.
-4. **`NonisolatedNonsendingByDefault`** — audit `nonisolated async` behavior now that your isolation model is clear.
-5. **`StrictConcurrency`** — enable last; by this point most issues are already resolved and remaining warnings are targeted.
+1. **`ExistentialAny`**: mechanical, low risk, cleans up protocol-as-type ambiguity before concurrency work begins.
+2. **`GlobalActorIsolatedTypesUsability`**: unlocks conformances you likely already want; no new warnings.
+3. **`DefaultIsolation`**: establishes your isolation baseline; surfaces types that need explicit annotation.
+4. **`NonisolatedNonsendingByDefault`**: audit `nonisolated async` behavior now that your isolation model is clear.
+5. **`StrictConcurrency`**: enable last; by this point most issues are already resolved and remaining warnings are targeted.
 
 ---
 
 ## Interaction with `swift-tools-version`
 
-Setting `.swift(6)` in `swiftSettings` (or using `swift-tools-version: 6.0` with a `.swift(6)` language mode directive) enables **all** Swift 6 checks at once as hard errors, not warnings. Upcoming feature flags are for **gradual adoption in Swift 5.x mode** — you keep `swift-tools-version: 5.10` (or similar) and add flags one at a time. Once all flags pass cleanly, switching to `.swift(6)` should produce zero new errors.
+Setting `.swift(6)` in `swiftSettings` (or using `swift-tools-version: 6.0` with a `.swift(6)` language mode directive) enables **all** Swift 6 checks at once as hard errors, not warnings. Upcoming feature flags are for **gradual adoption in Swift 5.x mode**: you keep `swift-tools-version: 5.10` (or similar) and add flags one at a time. Once all flags pass cleanly, switching to `.swift(6)` should produce zero new errors.

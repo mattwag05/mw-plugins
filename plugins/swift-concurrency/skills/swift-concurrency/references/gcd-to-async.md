@@ -1,6 +1,6 @@
-# GCD to Swift Concurrency Translation Guide
+# GCD to Swift concurrency translation guide
 
-## 1. Mental Model Shift
+## 1. Mental model shift
 
 GCD is a **push** model: you push closures onto queues and the runtime decides when to drain them. Queues are objects you hold references to, and synchronization is achieved by serializing access through a specific queue.
 
@@ -10,7 +10,7 @@ The key shift: stop thinking in terms of "which queue does this go on" and start
 
 ---
 
-## 2. DispatchQueue.global().async — Background Work
+## 2. DispatchQueue.global().async: background work
 
 **Before (GCD):**
 ```swift
@@ -35,11 +35,11 @@ func parseJSON(data: Data) async throws -> [Item] {
 // the cooperative thread pool automatically.
 ```
 
-Non-isolated `async` functions run on the cooperative thread pool — equivalent to `DispatchQueue.global()` without the manual queue management.
+Non-isolated `async` functions run on the cooperative thread pool: equivalent to `DispatchQueue.global()` without the manual queue management.
 
 ---
 
-## 3. DispatchQueue.main.async — UI Updates
+## 3. DispatchQueue.main.async: UI updates
 
 **Before (GCD):**
 ```swift
@@ -74,7 +74,7 @@ Task {
 
 ---
 
-## 4. DispatchGroup.enter/leave — Parallel Work
+## 4. DispatchGroup.enter/leave: parallel work
 
 **Before (GCD):**
 ```swift
@@ -109,11 +109,11 @@ let results = try await withTaskGroup(of: Data.self) { group in
 }
 ```
 
-No locks, no `enter`/`leave` bookkeeping. `withTaskGroup` is structured — all child tasks complete before the group returns.
+No locks, no `enter`/`leave` bookkeeping. `withTaskGroup` is structured: all child tasks complete before the group returns.
 
 ---
 
-## 5. DispatchSemaphore — DANGER: Never Use in Async Context
+## 5. DispatchSemaphore: DANGER: never use in async context
 
 **Before (GCD):**
 ```swift
@@ -125,7 +125,7 @@ DispatchQueue.global().async {
 }
 ```
 
-**WARNING:** Calling `semaphore.wait()` inside an `async` context blocks the underlying thread. The Swift cooperative thread pool has a limited number of threads (roughly matching CPU core count). Blocking threads with semaphores can exhaust the pool, causing all other async tasks to deadlock — the system has no free threads to run the task that would eventually call `semaphore.signal()`.
+**WARNING:** Calling `semaphore.wait()` inside an `async` context blocks the underlying thread. The Swift cooperative thread pool has a limited number of threads (roughly matching CPU core count). Blocking threads with semaphores can exhaust the pool, causing all other async tasks to deadlock: the system has no free threads to run the task that would eventually call `semaphore.signal()`.
 
 **Never do this:**
 ```swift
@@ -136,7 +136,7 @@ Task {
 }
 ```
 
-**After (Swift Concurrency) — use an actor for mutual exclusion:**
+**After (Swift Concurrency): use an actor for mutual exclusion:**
 ```swift
 actor WorkSerializer {
     func doWork() async {
@@ -150,7 +150,7 @@ Or use `async let` / `TaskGroup` for limiting concurrency (see section 8).
 
 ---
 
-## 6. Process + Pipe Synchronous Runner — The Pippin MailBridge Pattern
+## 6. Process + pipe synchronous runner: the Pippin MailBridge pattern
 
 This is the pattern used in Pippin's `MailBridge` to run `osascript` and collect output without blocking the main thread.
 
@@ -203,11 +203,11 @@ func runScript(_ script: String) async throws -> String {
 }
 ```
 
-The `withCheckedThrowingContinuation` bridges the callback-based `Process` API into the async world. The GCD dispatch inside is intentional — `Process` is not async-native and must block a thread; isolating it in a GCD async call prevents it from blocking the cooperative pool directly.
+The `withCheckedThrowingContinuation` bridges the callback-based `Process` API into the async world. The GCD dispatch inside is intentional: `Process` is not async-native and must block a thread; isolating it in a GCD async call prevents it from blocking the cooperative pool directly.
 
 ---
 
-## 7. Completion Handlers — Bridging to async throws
+## 7. Completion handlers: bridging to async throws
 
 **Before (GCD completion handler):**
 ```swift
@@ -235,13 +235,13 @@ func fetch(url: URL) async throws -> Data {
 ```
 
 Rules for `withCheckedThrowingContinuation`:
-- Resume **exactly once** — resuming zero times leaks the task; resuming twice crashes.
+- Resume **exactly once**: resuming zero times leaks the task; resuming twice crashes.
 - Use `withCheckedContinuation` (non-throwing) when the callback never fails.
-- `withUnsafeThrowingContinuation` skips the double-resume check — only use in performance-critical hot paths where you are certain of correctness.
+- `withUnsafeThrowingContinuation` skips the double-resume check: only use in performance-critical hot paths where you are certain of correctness.
 
 ---
 
-## 8. OperationQueue with maxConcurrentOperationCount — TaskGroup with Concurrency Limit
+## 8. OperationQueue with maxConcurrentOperationCount: TaskGroup with concurrency limit
 
 **Before (GCD / OperationQueue):**
 ```swift

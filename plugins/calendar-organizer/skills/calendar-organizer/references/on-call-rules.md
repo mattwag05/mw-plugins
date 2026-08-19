@@ -1,4 +1,4 @@
-# On-Call Rules
+# On-call rules
 
 Rules for handling on-call schedule entries.
 
@@ -9,13 +9,13 @@ An event is on-call when the text contains:
 - "call" as a standalone scheduling designation
 - "OC" abbreviation in scheduling context
 
-## Creating On-Call Events
+## Creating on-call events
 
 When "on call" is detected:
 1. Create the regular daytime event (if any) as normal
 2. Create a separate "On Call" event using the rules below
 
-## On-Call Time Rules by Day
+## On-call time rules by day
 
 | Day | On-Call Start | On-Call End | Notes |
 |-----|---------------|-------------|-------|
@@ -33,7 +33,7 @@ When "on call" is detected:
 - If on-call explicitly states a start time, use that instead of defaults
 - Weekend on-call is typically 24-hour coverage starting in the morning
 
-## ICS Considerations
+## ICS considerations
 
 On-call events span midnight, so they require:
 - Start date: the on-call day

@@ -7,14 +7,13 @@ description: >-
   connect for issues", "pull in crash reports from testflight", "what are beta testers saying",
   or any request to import, sync, or review TestFlight feedback/crashes/builds into the backlog.
   Always use this skill when the user wants to turn TestFlight data into actionable work items.
-user_invocable: true
 ---
 
 # testflight-triage
 
 Scrape App Store Connect TestFlight (feedback, crashes, builds, testers) and create or update
-beads issues in the corresponding local repo. This skill drives Chrome via browser automation —
-no API keys needed, just an active ASC session.
+beads issues in the corresponding local repo. This skill drives Chrome via browser automation.
+No API keys are needed, only an active ASC session.
 
 ---
 
@@ -45,7 +44,7 @@ If any prerequisite is missing, stop and tell the user what's needed.
 
 ---
 
-## Argument Parsing
+## Argument parsing
 
 The user invokes this skill with an optional app name, section filter, and time filter:
 
@@ -59,7 +58,7 @@ The user invokes this skill with an optional app name, section filter, and time 
 3. If no `app` provided:
    - If APP_MAP has exactly one entry with a non-empty `apple_id` → use it automatically
    - Otherwise → list known apps and ask the user to pick one
-4. Verify the repo path has a `.beads/` directory — abort with a clear message if not
+4. Verify the repo path has a `.beads/` directory: abort with a clear message if not
 
 **Section filter:** Default is `all`. If `--section` is given, only process that section.
 
@@ -68,7 +67,7 @@ expose reliable dates in the DOM, so use it as a display filter rather than a ha
 
 ---
 
-## Step 1 — Setup and Auth Check
+## Step 1: setup and auth check
 
 Load Chrome tools using ToolSearch before calling any `mcp__claude-in-chrome__` tool. Load at
 minimum: `tabs_context_mcp`, `tabs_create_mcp`, `navigate`, `read_page`, `get_page_text`, `find`,
@@ -79,7 +78,7 @@ Then:
 1. Call `tabs_context_mcp` to get the current tab group
 2. Call `tabs_create_mcp` to get a fresh `tabId`
 3. Call `update_plan` with `domains: ["appstoreconnect.apple.com"]` to get domain approval
-4. Navigate to `https://appstoreconnect.apple.com` — the home/apps list, NOT a deep link (ASC is
+4. Navigate to `https://appstoreconnect.apple.com`: the home/apps list, NOT a deep link (ASC is
    a React SPA that must initialize team context on the home page; direct deep links cause a
    `teams/undefined` error before the session is established)
 5. Use `computer` with `action: "wait"` for 4 seconds (SPA render time)
@@ -102,19 +101,19 @@ rather than constructing it from the apple_id alone.
 
 ---
 
-## Step 2 — Crashes
+## Step 2: crashes
 
 Click the app tile → TestFlight tab → Crashes, or use the resolved team-scoped URL from the
 address bar. Wait 4 seconds. Then extract crash groups using this sequence:
 
 1. `get_page_text` for raw text content
 2. `read_page` with `filter: "all"` for structured accessibility data
-3. `read_network_requests` with `urlPattern: "api"` — if JSON responses contain crash data, prefer
+3. `read_network_requests` with `urlPattern: "api"`: if JSON responses contain crash data, prefer
    that over DOM text; it will have cleaner structured fields
 
 **Handle pagination:** After reading, use `javascript_tool` to check if a "Load More" or "Show More"
 button exists, or if the list is truncated. If so, scroll down (`computer` scroll + 2s wait),
-re-read, and repeat — up to 5 cycles or until row count stabilizes.
+re-read, and repeat for up to 5 cycles or until the row count stabilizes.
 
 **For each crash group, extract:**
 - Exception type / crash group name
@@ -125,13 +124,13 @@ re-read, and repeat — up to 5 cycles or until row count stabilizes.
 
 If the page lets you click into a crash group for a stack trace, navigate to the detail page,
 extract the top-level stack trace (first 10-15 frames), then navigate back. Do this for the top 3
-crash groups by occurrence count only — don't deep-dive every crash.
+crash groups by occurrence count only: don't deep-dive every crash.
 
 **If no crashes:** Note "No crash data" and skip to Step 3.
 
 ---
 
-## Step 3 — Feedback
+## Step 3: feedback
 
 Navigate to the Feedback tab (resolved URL pattern from Step 1). Wait 4 seconds. Extract using
 `get_page_text` and `read_page`. Handle pagination the same way as crashes (scroll + re-read,
@@ -143,7 +142,7 @@ max 5 cycles).
 - Build version
 - Device model and OS version
 - Tester name or email (if shown)
-- Whether a screenshot is attached (yes/no — note existence only, you cannot download it)
+- Whether a screenshot is attached (yes/no: note existence only, you cannot download it)
 
 **Classify each feedback item** as bug or feature:
 - Something broken, incorrect, or not working → `bug`
@@ -154,10 +153,10 @@ max 5 cycles).
 
 ---
 
-## Step 4 — Builds
+## Step 4: builds
 
 Navigate to the Builds tab (resolved URL pattern from Step 1). Wait 4 seconds. Extract the build
-list using `get_page_text` — build data is tabular and doesn't require the fuller extraction used
+list using `get_page_text`: build data is tabular and doesn't require the fuller extraction used
 for crashes and feedback.
 
 **For each build, extract:**
@@ -168,7 +167,7 @@ for crashes and feedback.
 - Tester install count (if shown)
 
 **Only create beads issues for problematic builds.** Healthy builds (Ready to Test, active) are
-mentioned in the summary only — not turned into issues.
+mentioned only in the summary and are not turned into issues.
 
 Problematic conditions:
 - Processing Failed
@@ -180,7 +179,7 @@ Problematic conditions:
 
 ---
 
-## Step 5 — Testers
+## Step 5: testers
 
 Navigate to the Testers tab (resolved URL pattern from Step 1). Wait 4 seconds. Extract tester
 summary using `get_page_text`.
@@ -193,12 +192,12 @@ summary using `get_page_text`.
 **Testers do not produce individual beads issues.** Summarize in the final output only. A beads
 issue is warranted only for notable conditions:
 - 0 testers installed on the current build
-- Tester count dropped significantly (hard to detect without history — note if the number looks
+- Tester count dropped significantly (hard to detect without history: note if the number looks
   very low relative to the app stage)
 
 ---
 
-## Step 6 — Dedup and Issue Creation
+## Step 6: dedup and issue creation
 
 Change directory to the target repo before running any `bd` commands:
 
@@ -225,7 +224,7 @@ Search terms:
 - **Feedback:** 2-3 distinctive words from the core of the feedback text (e.g., `bd search "due dates"`)
 - **Build:** The build number (e.g., `bd search "build 3"`)
 
-Match on meaning, not exact title — if an existing issue clearly describes the same problem (even
+Match on meaning, not exact title: if an existing issue clearly describes the same problem (even
 in slightly different words), treat it as a match rather than creating a duplicate.
 
 | Match | Action |
@@ -269,8 +268,8 @@ Imported via testflight-triage on <today>."
 
 Priority scale for crashes:
 - 10 or more occurrences → priority 0 (critical)
-- 3–9 occurrences → priority 1 (high)
-- 1–2 occurrences → priority 2 (medium)
+- 3-9 occurrences → priority 1 (high)
+- 1-2 occurrences → priority 2 (medium)
 
 **Feedback:**
 ```bash
@@ -309,7 +308,7 @@ Imported via testflight-triage on <today>."
 
 ---
 
-## Step 7 — Summary
+## Step 7: summary
 
 After processing all sections, display a structured summary:
 
@@ -344,11 +343,11 @@ Repo: <repo_path>
 | Updated | bd-yyy   | [Feedback] App crashes on launch   | bug     |
 ```
 
-That's it — the summary is the final output. No sync step is needed.
+That's it: the summary is the final output. No sync step is needed.
 
 ---
 
-## Error Handling
+## Error handling
 
 | Failure | Detection | Response |
 |---------|-----------|----------|

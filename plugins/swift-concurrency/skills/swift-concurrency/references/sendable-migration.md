@@ -1,23 +1,23 @@
-# Sendable Migration Reference — Swift 6.2–6.4
+# Sendable migration reference: Swift 6.2-6.4
 
-## Diagnosing Sendable Warnings
+## Diagnosing Sendable warnings
 
 | Warning Pattern | What It Means | Where to Look |
 |---|---|---|
-| `Sending 'x' risks causing data races` | A value is leaving its isolation domain without a `sending` annotation | The call site — check whether the callee accepts `sending` |
-| `Type 'Foo' does not conform to 'Sendable'` | The type crosses a concurrency boundary but cannot be proven safe | The type definition — look for mutable stored properties |
-| `Capture of 'x' with non-sendable type 'T' in a `@Sendable` closure` | A closure escaping to another isolation domain captures a non-Sendable value | The closure body — identify the captured variable |
+| `Sending 'x' risks causing data races` | A value is leaving its isolation domain without a `sending` annotation | The call site: check whether the callee accepts `sending` |
+| `Type 'Foo' does not conform to 'Sendable'` | The type crosses a concurrency boundary but cannot be proven safe | The type definition: look for mutable stored properties |
+| `Capture of 'x' with non-sendable type 'T' in a `@Sendable` closure` | A closure escaping to another isolation domain captures a non-Sendable value | The closure body: identify the captured variable |
 | `Non-sendable type 'T' returned from actor-isolated ... cannot cross actor boundary` | An actor method returns a non-Sendable value to a different isolation domain | The actor method's return type |
 | `Stored property 'x' of 'Sendable'-conforming struct has non-sendable type 'T'` | SE-0418 inference cannot proceed because a property blocks conformance | Each stored property of the struct or class |
-| `Main actor-isolated property 'x' can not be referenced from a non-isolated context` | Accessing `@MainActor` state without being on the main actor | The access site — add `await` or annotate the caller |
+| `Main actor-isolated property 'x' can not be referenced from a non-isolated context` | Accessing `@MainActor` state without being on the main actor | The access site: add `await` or annotate the caller |
 
 ---
 
-## 6 Sendable Strategies
+## 6 Sendable strategies
 
-### Strategy 1: Proper Conformance (Value Types + SE-0418 Inference)
+### Strategy 1: proper conformance (value types + SE-0418 inference)
 
-Make the type genuinely Sendable by ensuring all stored properties are Sendable. SE-0418 means structs and enums with all-Sendable stored properties now get implicit conformance in Swift 6 mode — you often just need to remove the block.
+Make the type genuinely Sendable by ensuring all stored properties are Sendable. SE-0418 means structs and enums with all-Sendable stored properties now get implicit conformance in Swift 6 mode: you often just need to remove the block.
 
 ```swift
 // Swift 6.2: implicit Sendable — no explicit conformance needed
@@ -34,7 +34,7 @@ struct Config: Sendable {
 }
 ```
 
-### Strategy 2: Move to Actor
+### Strategy 2: move to actor
 
 If the type has mutable state that must be shared across tasks, make it an actor. The compiler then enforces serialized access automatically.
 
@@ -50,7 +50,7 @@ actor Cache {
 }
 ```
 
-### Strategy 3: `sending` Parameter (SE-0430)
+### Strategy 3: `sending` parameter (SE-0430)
 
 Use `sending` when a function needs to accept a value and transfer ownership to a different isolation domain. This is a fine-grained alternative to requiring `Sendable` conformance on the type itself.
 
@@ -64,7 +64,7 @@ func upload(_ payload: sending RequestPayload) async throws {
 }
 ```
 
-### Strategy 4: `@Sendable` Closure
+### Strategy 4: `@Sendable` closure
 
 Annotate a closure type with `@Sendable` when it will be called from a different isolation domain. This forces the compiler to check that everything captured by the closure is also Sendable.
 
@@ -77,7 +77,7 @@ func schedule(after delay: Duration, work: @Sendable @escaping () -> Void) {
 }
 ```
 
-### Strategy 5: `nonisolated(unsafe)` with Lock Comment
+### Strategy 5: `nonisolated(unsafe)` with lock comment
 
 For a known-safe wrapper around inherently mutable state (e.g., a lock-protected cache), use `nonisolated(unsafe)` and document the synchronization mechanism clearly.
 
@@ -93,7 +93,7 @@ final class ThreadSafeLogger: Sendable {
 }
 ```
 
-### Strategy 6: `@unchecked Sendable` (Last Resort)
+### Strategy 6: `@unchecked Sendable` (last resort)
 
 Suppresses all compiler checking. Use only for types where correctness is externally guaranteed and cannot be expressed in the type system. Always include a comment explaining why it is safe.
 
@@ -107,7 +107,7 @@ final class OpaqueHandle: @unchecked Sendable {
 
 ---
 
-## SE-0418 Enhanced Sendable Inference
+## SE-0418 enhanced Sendable inference
 
 **Types that now get automatic inference (Swift 6 mode):**
 
@@ -118,9 +118,9 @@ final class OpaqueHandle: @unchecked Sendable {
 
 **Types that still need explicit conformance:**
 
-- Classes (reference semantics — compiler cannot guarantee exclusive access)
+- Classes (reference semantics: compiler cannot guarantee exclusive access)
 - Actors (they conform to `Sendable` automatically through the actor mechanism, not SE-0418)
-- Structs or enums that contain non-Sendable stored properties — fix the property type first, or apply a strategy above
+- Structs or enums that contain non-Sendable stored properties: fix the property type first, or apply a strategy above
 - `@MainActor`-isolated types (they are `Sendable` but via isolation, not property inference)
 - Types crossing module boundaries where the source module was compiled without Swift 6 mode
 
@@ -148,7 +148,7 @@ See `swift-6.3-6.4-changes.md`.
 
 ---
 
-## Migration Checklist
+## Migration checklist
 
 1. **Enable Swift 6 mode** per target in Xcode: Build Settings → Swift Language Version → Swift 6. Migrate one target at a time, starting with leaf targets (no dependents).
 
@@ -156,7 +156,7 @@ See `swift-6.3-6.4-changes.md`.
 
 3. **Fix leaf types first.** Types used widely throughout the codebase must be resolved before warnings in their callers make sense.
 
-4. **Apply Strategy 1 (proper conformance)** wherever possible. Check if SE-0418 already infers conformance — the warning may disappear just by removing a suppression annotation.
+4. **Apply Strategy 1 (proper conformance)** wherever possible. Check if SE-0418 already infers conformance: the warning may disappear just by removing a suppression annotation.
 
 5. **Convert shared mutable state to actors** (Strategy 2). This is usually the highest-value change and resolves entire clusters of warnings at once.
 

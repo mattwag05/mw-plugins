@@ -1,10 +1,11 @@
 ---
 name: macos-automation-core
-description: This skill should be used when the user asks to "automate macOS", "use AppleScript", "write JXA", "automate Mac apps", "script Apple applications", "use osascript", "run JavaScript for Automation", or needs guidance on macOS automation fundamentals, TypeScript/Bun integration patterns, or choosing between AppleScript and JXA.
-version: 1.0.0
+description: Use when the user asks to "automate macOS", "use AppleScript", "write JXA", "automate Mac apps", "script Apple applications", "use osascript", "run JavaScript for Automation", or needs guidance on macOS automation fundamentals, TypeScript/Bun integration patterns, or choosing between AppleScript and JXA.
+metadata:
+  version: "1.0.0"
 ---
 
-# macOS Automation Core
+# macOS automation core
 
 Foundation skill for automating Apple's native macOS applications using AppleScript and JXA (JavaScript for Automation).
 
@@ -12,12 +13,12 @@ Foundation skill for automating Apple's native macOS applications using AppleScr
 
 macOS provides two powerful automation languages for controlling native applications:
 
-1. **JXA (JavaScript for Automation)** - Modern JavaScript syntax with JSON output ⭐ RECOMMENDED
+1. **JXA (JavaScript for Automation)** - Modern JavaScript syntax with JSON output  RECOMMENDED
 2. **AppleScript** - Traditional AppleScript language with natural-language-like syntax
 
 Both provide full access to application scripting dictionaries, enabling programmatic control of Mail, Calendar, Notes, Reminders, Finder, Safari, and more.
 
-## When to Use
+## When to use
 
 Use this knowledge when:
 - Automating native macOS applications (Mail, Calendar, Notes, etc.)
@@ -25,9 +26,9 @@ Use this knowledge when:
 - Replacing manual workflows with scripts
 - Creating cross-app automations (e.g., email based on calendar)
 
-## Key Concepts
+## Key concepts
 
-### JXA vs AppleScript Comparison
+### JXA vs AppleScript comparison
 
 | Feature | JXA | AppleScript |
 |---------|-----|-------------|
@@ -36,7 +37,7 @@ Use this knowledge when:
 | TypeScript integration | Excellent | Requires parsing |
 | Learning curve | Low (if familiar with JS) | Medium |
 | Documentation | Community-driven | Extensive Apple docs |
-| **Recommendation** | ✅ Preferred | Use when needed |
+| **Recommendation** | Yes Preferred | Use when needed |
 
 **When to choose JXA:**
 - Building TypeScript/Bun applications (structured JSON output)
@@ -49,7 +50,7 @@ Use this knowledge when:
 - Specific Apple documentation uses AppleScript
 - Natural language syntax preferred
 
-### The runJXA Pattern
+### The runJXA pattern
 
 The recommended pattern for executing JXA from TypeScript:
 
@@ -85,7 +86,7 @@ async function runJXA<T>(script: string): Promise<T> {
 - Error handling with clear messages
 - Filters non-critical warnings
 
-### Script Execution Patterns
+### Script execution patterns
 
 **Execute JXA from command line:**
 ```bash
@@ -107,7 +108,7 @@ osascript -e 'tell application "Mail" to count of (messages of inbox)'
 osascript /path/to/script.applescript
 ```
 
-### JXA Script Structure
+### JXA script structure
 
 Basic JXA script pattern:
 
@@ -132,7 +133,7 @@ function run() {
 - Return JSON-serializable data
 - Use `JSON.stringify()` for structured output
 
-### Application Objects
+### Application objects
 
 Access applications by name:
 
@@ -150,7 +151,7 @@ const System = Application('System Events')
 const isRunning = System.processes.byName('Mail').exists()
 ```
 
-### Error Handling
+### Error handling
 
 **Common error patterns:**
 
@@ -175,9 +176,9 @@ try {
 - `"Can't get..."` - Property doesn't exist or wrong object type
 - JSON parse errors - Script didn't return valid JSON
 
-## Quick Reference
+## Quick reference
 
-### Common Operations
+### Common operations
 
 | Task | JXA Pattern |
 |------|-------------|
@@ -190,7 +191,7 @@ try {
 | Filter collection | `objects.filter(predicate)` |
 | Access by name | `objects.byName('name')` |
 
-### Script Execution
+### Script execution
 
 | Command | Purpose |
 |---------|---------|
@@ -199,7 +200,7 @@ try {
 | `osascript -e 'code'` | Execute inline AppleScript |
 | `osascript script.applescript` | Execute AppleScript file |
 
-### TypeScript Integration
+### TypeScript integration
 
 | Pattern | Use Case |
 |---------|----------|
@@ -208,7 +209,7 @@ try {
 | `JSON.stringify(result)` | Return structured data from JXA |
 | Generic types | Ensure type safety in wrappers |
 
-## Permission Requirements
+## Permission requirements
 
 macOS requires explicit permission for apps to control other apps.
 
@@ -235,9 +236,9 @@ Error: Not authorized to send Apple events to Mail.
 
 For detailed troubleshooting, see `references/permissions-guide.md`.
 
-## Advanced Patterns
+## Advanced patterns
 
-### Escaping Strings
+### Escaping strings
 
 When embedding user data in scripts, escape special characters:
 
@@ -254,7 +255,7 @@ const subject = escapeJXA(userInput)
 const script = `App.create({ subject: "${subject}" })`
 ```
 
-### Script Files vs Inline
+### Script files vs inline
 
 **Use inline scripts** (via `-e`) for:
 - Simple queries (< 10 lines)
@@ -285,7 +286,7 @@ console.log('Debug:', variable)  // Shows in stderr
 osascript -l JavaScript -e 'Application("Mail").version()'
 ```
 
-## Performance Considerations
+## Performance considerations
 
 **DO: Access only needed properties**
 ```javascript
@@ -306,7 +307,7 @@ const allProps = msg.properties()
 - Avoid repeated app queries in loops
 - Cache results when possible
 
-## Additional Resources
+## Additional resources
 
 - **applescript-vs-jxa.md** - Detailed syntax comparison with examples
 - **permissions-guide.md** - Troubleshooting automation permissions
@@ -317,7 +318,7 @@ const allProps = msg.properties()
 - **run-jxa-wrapper.ts** - Complete TypeScript wrapper implementation
 - **run-applescript.ts** - AppleScript execution variant
 
-## Next Steps
+## Next steps
 
 Load app-specific skills for detailed automation patterns:
 - **mail-automation** - Automate Apple Mail

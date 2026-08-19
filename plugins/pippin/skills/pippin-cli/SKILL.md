@@ -1,4 +1,11 @@
-# Pippin CLI Skill
+---
+name: pippin-cli
+description: Use Pippin through MCP or its command-line interface for Apple mail, calendar, reminders, contacts, notes, memos, messages, audio, browser work, permissions, and diagnostics.
+metadata:
+  version: "1.4.0"
+---
+
+# Pippin CLI skill
 
 `pippin` is a macOS CLI that automates Apple's native apps (Mail, Calendar, Reminders,
 Notes, Contacts, Voice Memos, Messages) plus audio and browser. It is built for agents:
@@ -8,10 +15,10 @@ every command speaks a stable, versioned JSON envelope under `--format agent`.
 tools** (mail, calendar, reminders, contacts, notes, memos, messages, status, doctor,
 agent-info, …). The pippin MCP server is attached for both the **[agent-runtime]/[agent] gateway**
 (stdio, pointed at `~/.local/bin/pippin mcp-server`) and **Claude Cowork** (via the
-`pippin@mw-plugins` plugin's `.mcp.json`). Any agent *without* the MCP attached falls back
-to the CLI — see "How to call pippin" below.
+`pippin@mw-plugins` plugin's generated MCP configuration). Any agent *without* the MCP attached falls back
+to the CLI: see "How to call pippin" below.
 
-## Trigger Phrases
+## Trigger phrases
 
 Use this skill when the user asks to:
 - Check mail / read email / search inbox / send mail
@@ -25,14 +32,14 @@ Use this skill when the user asks to:
 
 ## How to call pippin
 
-Two equivalent surfaces — both produce the same agent JSON, because the MCP server is a
+Two equivalent surfaces: both produce the same agent JSON, because the MCP server is a
 thin wrapper that shells out to the CLI. Everything in this skill (commands, envelope,
 gotchas) applies identically to both.
 
 1. **MCP tools** (`mail_list`, `calendar_today`, `reminders_create`, `status`, …) when a
-   pippin MCP server is attached. **Prefer these when available** — no shell quoting, and
+   pippin MCP server is attached. **Prefer these when available**: no shell quoting, and
    the host has already resolved the binary path and TCC identity for you.
-2. **CLI fallback** — when no pippin MCP server is attached ([agent-runtime]/[agent] and Claude Cowork
+2. **CLI fallback**: when no pippin MCP server is attached ([agent-runtime]/[agent] and Claude Cowork
    have it; a bare Claude Code session, a scheduled task, or any other agent may not), or
    when an MCP tool errors and you want to retry/diagnose at the shell, call the CLI
    directly. **Invoke the stable path explicitly:**
@@ -41,7 +48,7 @@ gotchas) applies identically to both.
    ~/.local/bin/pippin <area> <verb> … --format agent
    ```
 
-   `~/.local/bin/pippin` is the TCC-granted binary (see Permissions below) — agents and
+   `~/.local/bin/pippin` is the TCC-granted binary (see Permissions below): agents and
    scheduled tasks should always use this path, **not** the brew symlink
    `/opt/homebrew/bin/pippin`, whose grant is lost on every `brew upgrade`. Bare `pippin`
    on PATH resolves to the stable copy too, but spelling out the absolute path removes any
@@ -53,7 +60,7 @@ These are the difference between fast, cheap calls and slow, token-heavy ones:
 
 1. **Always pass `--format agent`** when you (not a human) consume the output. Compact
    JSON in a versioned envelope. Never parse `text` output.
-2. **Project with `--fields`** to return only the keys you need — universal on every
+2. **Project with `--fields`** to return only the keys you need: universal on every
    structured command, including `mail list/search/activity`, `calendar events/search/
    today`, `reminders list/search`, `notes list/search`, `contacts list/search`.
    `pippin mail list --limit 20 --fields id,subject,from --format agent` is far cheaper
@@ -81,7 +88,7 @@ Error:
 {"v":1,"status":"error","duration_ms":51,"error":{"code":"access_denied","message":"…","remediation":{…}}}
 ```
 
-- The previous raw payload now lives under `data` unchanged — `jq '.data | length'`,
+- The previous raw payload now lives under `data` unchanged: `jq '.data | length'`,
   `jq '.data[].id'`, etc.
 - `warnings` (optional) carries non-fatal advisories such as partial-results notices.
 - **Always branch on `status`** before reading `data`. On error, read `error.code`
@@ -92,7 +99,7 @@ Error:
 Long scans (mail, notes, full `status`) are bounded by a soft wall-clock cap. When a call
 runs out of budget it returns **what it has so far** plus `status:"ok"` with a `warnings`
 entry (and, for `status`, a top-level `timedOut:true` in `data`). Treat partial results as
-incomplete, not empty — re-run with a narrower filter / smaller `--limit` for the rest.
+incomplete, not empty: re-run with a narrower filter / smaller `--limit` for the rest.
 
 ### Exit codes
 
@@ -100,12 +107,12 @@ The process exit code mirrors `error.code`, so shells/agents can branch without 
 `0` ok · `2` usage · `3` not-found · `4` auth/permission/config · `5` tool/bridge ·
 `7` timeout/rate-limit.
 
-## Permissions & TCC — read this before automating from an agent
+## Permissions & TCC: read this before automating from an agent
 
 Apple privacy permissions (TCC) are the #1 cause of "it works in my terminal but not from
 the agent" failures.
 
-**The grant keys on pippin's own identity + binary PATH — not on the launcher.** As of
+**The grant keys on Pippin's identity and binary path, not on the launcher.** As of
 **v0.31.0** pippin re-execs itself "disclaimed" so it is its own macOS TCC *responsible
 process*. macOS therefore keys Reminders/Calendar/Contacts/Automation/Full-Disk consent on
 pippin's signed identity at its binary path, **regardless of which app launched it**
@@ -120,7 +127,7 @@ Two consequences that bite agents:
   (a copied real file at a fixed path; the grant survives rebuilds). **Agents and
   scheduled tasks should invoke `~/.local/bin/pippin` explicitly**, never the brew symlink.
 - **The prompt only appears in an interactive session.** `pippin permissions` (or
-  `pippin init`) triggers every promptable permission in one pass — but only from a real
+  `pippin init`) triggers every promptable permission in one pass, but only from a real
   TTY. Under MCP, `--format agent/json`, or a non-TTY pipe it **refuses to prompt** (an
   unanswerable dialog would just hang) and prints a read-only report instead, and EventKit
   commands fast-fail with `access_denied` rather than blocking.
@@ -131,17 +138,17 @@ works from any launcher. (`make install` refreshes the binary at the same path w
 losing the grant.)
 
 - **Check state any time** without prompting: `pippin permissions --status --format agent`
-  or `pippin doctor` — each integration reports `granted` / `not_determined` /
+  or `pippin doctor`: each integration reports `granted` / `not_determined` /
   `manual_required` + whether it's promptable.
-- **Voice Memos and Messages need Full Disk Access**, which has *no* prompt — grant it
+- **Voice Memos and Messages need Full Disk Access**, which has *no* prompt: grant it
   manually in System Settings ▸ Privacy & Security ▸ Full Disk Access to the pippin binary,
   then relaunch.
 
 When a structured call fails with `error.code == "access_denied"`, surface
-`error.remediation` to the user verbatim — it names the exact System Settings pane and the
+`error.remediation` to the user verbatim: it names the exact System Settings pane and the
 launcher to enable.
 
-## Quick Reference
+## Quick reference
 
 ```bash
 # Mail (Mail.app must be running)
@@ -196,18 +203,18 @@ pippin agent-info --format agent                   # capability/feature probe
 pippin --version
 ```
 
-## Critical Gotchas
+## Critical gotchas
 
 1. **Mail.app must be open** for any `pippin mail` command: `open -a Mail && sleep 4`.
 2. **Locked screen blocks all GUI automation** (pippin, osascript, screencapture). Check
    idle: `ioreg -n IOHIDSystem | grep HIDIdleTime` (÷ 1e9 for seconds).
-3. **Compound mail IDs**: `account||mailbox||numericId` — always pass the full ID to
+3. **Compound mail IDs** use `account||mailbox||numericId`. Always pass the full ID to
    `show`/`mark`/`move`.
 4. **Reminders/Calendar flag footguns**: `reminders create`'s title is *positional*;
    `reminders --list` / `calendar create --calendar` take EventKit **IDs** (from
    `reminders lists` / `calendar list`), not names. Filter calendar events by name with
    `--calendar-name`.
-5. **Permissions**: see the TCC section above — most "denied from the agent" issues are the
+5. **Permissions**: see the TCC section above: most "denied from the agent" issues are the
    launcher/responsible-process mismatch, not a pippin bug.
 6. **Audio/browser are experimental**: hidden unless `PIPPIN_EXPERIMENTAL=1`; require
    mlx-audio / node respectively (`pippin doctor` checks).

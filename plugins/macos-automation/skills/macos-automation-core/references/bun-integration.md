@@ -1,4 +1,4 @@
-# Bun Integration Patterns for JXA
+# Bun integration patterns for JXA
 
 Advanced TypeScript and Bun runtime patterns for macOS automation with JXA.
 
@@ -6,7 +6,7 @@ Advanced TypeScript and Bun runtime patterns for macOS automation with JXA.
 
 Bun provides excellent performance and developer experience for building TypeScript applications that automate macOS. This guide covers patterns for integrating JXA automation into Bun-based projects.
 
-## Core Pattern: runJXA Wrapper
+## Core pattern: runJXA wrapper
 
 The foundation of type-safe JXA integration:
 
@@ -43,9 +43,9 @@ async function runJXA<T>(script: string): Promise<T> {
 - Error handling with clear messages
 - Handles empty output gracefully
 
-## Type Safety
+## Type safety
 
-### Defining Return Types
+### Defining return types
 
 Always specify expected return types for type safety:
 
@@ -75,7 +75,7 @@ const emails = await runJXA<Email[]>(script)
 // emails is typed as Email[]
 ```
 
-### Union Types for Error Handling
+### Union types for error handling
 
 Handle both success and error cases with union types:
 
@@ -105,7 +105,7 @@ if (result.success) {
 }
 ```
 
-## Application Client Pattern
+## Application client pattern
 
 Wrap app-specific operations in classes for better organization:
 
@@ -178,9 +178,9 @@ const unread = await mail.getUnreadCount()
 console.log(`Unread: ${unread}`)
 ```
 
-## Performance Optimization
+## Performance optimization
 
-### Minimize Script Calls
+### Minimize script calls
 
 **Bad - Multiple calls:**
 ```typescript
@@ -211,7 +211,7 @@ const stats = await runJXA<MailStats>(script)
 // Single osascript process, faster
 ```
 
-### Batch Processing
+### Batch processing
 
 Process items in batches to avoid overwhelming osascript:
 
@@ -245,7 +245,7 @@ async function processMessagesInBatches(
 }
 ```
 
-### Caching Application State
+### Caching application state
 
 Cache frequently accessed data to reduce script calls:
 
@@ -286,9 +286,9 @@ class CachedMailClient {
 }
 ```
 
-## Error Handling Patterns
+## Error handling patterns
 
-### Retry Logic
+### Retry logic
 
 ```typescript
 async function runJXAWithRetry<T>(
@@ -319,7 +319,7 @@ async function runJXAWithRetry<T>(
 }
 ```
 
-### Application State Checking
+### Application state checking
 
 ```typescript
 async function ensureAppRunning(appName: string): Promise<void> {
@@ -340,9 +340,9 @@ await ensureAppRunning('Mail')
 const unread = await runJXA<number>('Application("Mail").inbox().unreadCount()')
 ```
 
-## Testing Patterns
+## Testing patterns
 
-### Mock JXA Execution
+### Mock JXA execution
 
 ```typescript
 // mail-client.ts
@@ -385,7 +385,7 @@ const count = await mail.getUnreadCount()
 expect(count).toBe(5)
 ```
 
-### Integration Tests
+### Integration tests
 
 ```typescript
 // integration.test.ts
@@ -413,7 +413,7 @@ describe('Mail Integration', () => {
 })
 ```
 
-## Project Structure
+## Project structure
 
 Recommended structure for Bun projects with macOS automation:
 
@@ -438,9 +438,9 @@ project/
 └── package.json
 ```
 
-## Bun-Specific Features
+## Bun-specific features
 
-### Using Bun.file() for Script Files
+### Using Bun.file() for script files
 
 ```typescript
 // Store complex scripts in files
@@ -454,7 +454,7 @@ async function runJXAFile(filepath: string): Promise<any> {
 const result = await runJXAFile('./scripts/mail/get-inbox.jxa')
 ```
 
-### Environment Variables
+### Environment variables
 
 ```typescript
 // .env
@@ -471,7 +471,7 @@ const script = `
 `
 ```
 
-### Bun.spawn Advantages
+### Bun.spawn advantages
 
 ```typescript
 // Bun.spawn is faster than child_process
@@ -485,9 +485,9 @@ const proc = Bun.spawn(['osascript', '-l', 'JavaScript', '-e', script], {
 const output = await new Response(proc.stdout).text()
 ```
 
-## Advanced Patterns
+## Advanced patterns
 
-### Parallel Execution
+### Parallel execution
 
 ```typescript
 async function getMailStats() {
@@ -509,7 +509,7 @@ async function getMailStats() {
 }
 ```
 
-### Script Composition
+### Script composition
 
 ```typescript
 function createMailQuery(options: {
@@ -538,7 +538,7 @@ const unreadInbox = await runJXA<Email[]>(
 )
 ```
 
-### Event-Driven Automation
+### Event-driven automation
 
 ```typescript
 import { EventEmitter } from 'events'
@@ -576,7 +576,7 @@ watcher.on('change', (newCount, oldCount) => {
 watcher.start()
 ```
 
-## Best Practices Summary
+## Best practices summary
 
 1. **Use generic types** for type safety with runJXA
 2. **Minimize script calls** by batching operations
@@ -589,7 +589,7 @@ watcher.start()
 9. **Use Bun features** for better performance
 10. **Document expected types** for all JXA operations
 
-## Performance Benchmarks
+## Performance benchmarks
 
 Typical operation times with Bun:
 

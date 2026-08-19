@@ -1,8 +1,8 @@
-# Mail.app Scripting Dictionary Reference
+# Mail.app scripting dictionary reference
 
 Complete API reference for Apple Mail automation via JXA.
 
-## Core Objects
+## Core objects
 
 ### Application
 
@@ -245,9 +245,9 @@ attachments.forEach(att => {
 })
 ```
 
-## Common Patterns
+## Common patterns
 
-### Query Messages
+### Query messages
 
 ```javascript
 const Mail = Application('Mail')
@@ -267,7 +267,7 @@ const fromSender = messages.filter(msg =>
 )
 ```
 
-### Compose and Send
+### Compose and send
 
 ```javascript
 const Mail = Application('Mail')
@@ -288,7 +288,7 @@ msg.toRecipients.push(Mail.Recipient({ address: "team@example.com" }))
 msg.send()
 ```
 
-### Forward Message
+### Forward message
 
 ```javascript
 const Mail = Application('Mail')
@@ -298,7 +298,7 @@ const original = Mail.inbox().messages()[0]
 const forwarded = original.forwardOpeningWindow(true)
 ```
 
-### Reply to Message
+### Reply to message
 
 ```javascript
 const Mail = Application('Mail')
@@ -311,7 +311,7 @@ const reply = original.replyOpeningWindow(true, false)  // reply, not reply-all
 const replyAll = original.replyOpeningWindow(true, true)
 ```
 
-### Mark as Read/Unread
+### Mark as read/unread
 
 ```javascript
 const Mail = Application('Mail')
@@ -324,7 +324,7 @@ message.readStatus = true
 message.readStatus = false
 ```
 
-### Flag/Unflag Messages
+### Flag/unflag messages
 
 ```javascript
 const Mail = Application('Mail')
@@ -337,7 +337,7 @@ message.flaggedStatus = true
 message.flaggedStatus = false
 ```
 
-### Move Messages
+### Move messages
 
 ```javascript
 const Mail = Application('Mail')
@@ -348,7 +348,7 @@ const archive = Mail.mailboxes.byName('Archive')
 message.mailbox = archive
 ```
 
-### Delete Messages
+### Delete messages
 
 ```javascript
 const Mail = Application('Mail')
@@ -358,9 +358,9 @@ const message = Mail.inbox().messages()[0]
 message.delete()
 ```
 
-## Performance Tips
+## Performance tips
 
-### Minimize Property Access
+### Minimize property access
 
 ```javascript
 // Good - access each property once
@@ -375,7 +375,7 @@ for (const msg of messages) {
 const props = msg.properties()  // Don't do this
 ```
 
-### Batch Operations
+### Batch operations
 
 ```javascript
 // Process in chunks
@@ -388,7 +388,7 @@ for (let i = 0; i < messages.length; i += chunkSize) {
 }
 ```
 
-### Cache Results
+### Cache results
 
 ```javascript
 // Cache frequently accessed data
@@ -401,9 +401,9 @@ for (let i = 0; i < 10; i++) {
 }
 ```
 
-## Error Handling
+## Error handling
 
-### Common Errors
+### Common errors
 
 **Application not running:**
 ```javascript
@@ -436,7 +436,7 @@ if (messages.length > 0) {
 
 ## Limitations
 
-### Cannot Do:
+### Cannot do:
 - Access messages while Mail.app is not running
 - Direct SMTP/IMAP access (bypassing Mail.app)
 - Modify Mail preferences programmatically
@@ -449,7 +449,7 @@ if (messages.length > 0) {
 - Let users configure preferences manually
 - Use macOS Keychain for stored credentials
 
-## Additional Information
+## Additional information
 
 To explore the complete scripting dictionary:
 1. Open **Script Editor.app**

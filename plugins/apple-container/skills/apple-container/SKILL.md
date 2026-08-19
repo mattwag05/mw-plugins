@@ -3,10 +3,10 @@ name: apple-container
 description: Use when running, building, or managing Linux containers with Apple's `container` CLI on macOS (Apple silicon), or when migrating a Docker / Docker Desktop workflow to Apple Container. Triggers include "apple container", "the container CLI", "container run/build", "replace Docker Desktop on mac", "docker to apple container", or running containers on Apple silicon without Docker. Covers setup, the Docker→container command mapping, and the behavioral differences (no daemon, no compose, per-container VMs, Rosetta, anonymous-volume cleanup) that bite during a transition.
 ---
 
-# Apple Container
+# Apple container
 
 `container` ([apple/container](https://github.com/apple/container)) is Apple's CLI for running
-**Linux containers as lightweight VMs — one VM per container — on Apple silicon**. It consumes and
+**Linux containers as lightweight VMs: one VM per container: on Apple silicon**. It consumes and
 produces standard **OCI images**, so it interoperates with Docker registries and Dockerfiles. The
 CLI surface is deliberately close to Docker's, so most muscle memory transfers; the traps are in the
 *behavioral* differences, not the verbs.
@@ -23,7 +23,7 @@ For exhaustive command flags and the full Docker→container mapping, see
 - **No long-running daemon you manage like `dockerd`.** Instead a launchd-managed `container-apiserver`
   that you bring up once with `container system start`.
 - **Requires macOS 26 (Tahoe) and Apple silicon.** It *runs* on macOS 15 but with networking limitations
-  (no `container network`, containers can't talk to each other) — see references.
+  (no `container network`, containers can't talk to each other): see references.
 
 ## Setup (do this first)
 
@@ -43,7 +43,7 @@ Upgrade with `/usr/local/bin/update-container.sh`; uninstall with
 
 ## The 90% you'll use (Docker → container)
 
-Most verbs are 1:1 — swap `docker` for `container`:
+Most verbs are 1:1: swap `docker` for `container`:
 
 ```bash
 container run -it ubuntu /bin/bash              # docker run -it ubuntu bash
@@ -69,11 +69,11 @@ container stop web ; container rm web             # stop then remove
 
 ## Transition traps (read before you migrate)
 
-These are the things that *don't* behave like Docker — the actual reason a port goes wrong:
+These are the things that *don't* behave like Docker: the actual reason a port goes wrong:
 
 1. **No `docker compose`.** There is no compose command. Multi-container apps must be wired by hand
    (a bring-up script + `container network create` on macOS 26) or with an external orchestrator. This
-   is the single biggest gap when moving a Compose-based project — follow the
+   is the single biggest gap when moving a Compose-based project: follow the
    [Compose migration playbook](references/compose-migration.md) (field mapping, service-discovery DNS,
    a worked `up.sh`/`down.sh`, and the `depends_on`/`restart` gaps).
 2. **Anonymous volumes are NOT auto-removed by `--rm`** (Docker removes them). You must
@@ -89,7 +89,7 @@ These are the things that *don't* behave like Docker — the actual reason a por
    same as Docker. Change the default via system config (`domain` property). Registry creds live in
    the macOS Keychain; `container registry login <server>`.
 7. **`container machine` ≠ a container.** It's an explicit guest-VM you can shell into (`container m`
-   is the alias). You generally don't need it for normal container workflows — don't confuse it with
+   is the alias). You generally don't need it for normal container workflows: don't confuse it with
    `container run`.
 
 ## Common how-tos (commands, grounded in the docs)
@@ -124,9 +124,9 @@ Shell completions for zsh/bash/fish are documented in the upstream `how-to.md`
 - **Full command reference, every flag, every gotcha:**
   [references/docker-migration.md](references/docker-migration.md) (in this skill).
 - **Migrating a `docker compose` project:**
-  [references/compose-migration.md](references/compose-migration.md) — Compose-key→container mapping,
+  [references/compose-migration.md](references/compose-migration.md): Compose-key→container mapping,
   name-based service discovery, a worked multi-service `up.sh`/`down.sh`, and the lifecycle gaps.
-- **Upstream docs:** <https://github.com/apple/container/tree/main/docs> — `command-reference.md`,
+- **Upstream docs:** <https://github.com/apple/container/tree/main/docs>: `command-reference.md`,
   `how-to.md`, `technical-overview.md`, tutorials. API reference (Swift, for embedding):
   <https://apple.github.io/container/documentation/>
 - *Local to Matt's environment:* the full source docs are also harvested into the Claude Context

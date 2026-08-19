@@ -1,10 +1,11 @@
 ---
 name: reminders-automation
-description: This skill should be used when the user asks to "automate Reminders", "read reminders programmatically", "create reminders", "check due tasks", "access reminder lists", "mark reminders complete", or mentions Reminders.app automation. Note that full functionality requires Swift CLI with EventKit since AppleScript/JXA access to Reminders is severely limited.
-version: 1.0.0
+description: Use when the user asks to "automate Reminders", "read reminders programmatically", "create reminders", "check due tasks", "access reminder lists", "mark reminders complete", or mentions Reminders.app automation. Note that full functionality requires Swift CLI with EventKit since AppleScript/JXA access to Reminders is severely limited.
+metadata:
+  version: "1.0.0"
 ---
 
-# Reminders.app Automation
+# Reminders.app automation
 
 Automate Reminders.app using Swift CLI with EventKit (JXA support is too limited for practical use).
 
@@ -16,13 +17,13 @@ Automate Reminders.app using Swift CLI with EventKit (JXA support is too limited
 
 | Feature | JXA Support | EventKit (Swift) Support |
 |---------|-------------|--------------------------|
-| List reminder lists | ✅ Yes | ✅ Yes |
-| Read reminders | ❌ No | ✅ Yes |
-| Create reminders | ❌ No | ✅ Yes |
-| Update reminders | ❌ No | ✅ Yes |
-| Mark complete | ❌ No | ✅ Yes |
-| Due dates | ❌ No | ✅ Yes |
-| Priorities | ❌ No | ✅ Yes |
+| List reminder lists | Yes Yes | Yes Yes |
+| Read reminders | No No | Yes Yes |
+| Create reminders | No No | Yes Yes |
+| Update reminders | No No | Yes Yes |
+| Mark complete | No No | Yes Yes |
+| Due dates | No No | Yes Yes |
+| Priorities | No No | Yes Yes |
 
 **Recommendation:** Use Swift CLI for Reminders automation.
 
@@ -32,9 +33,9 @@ Automate Reminders.app using Swift CLI with EventKit (JXA support is too limited
 - **EventKit permission** granted
 - **macos-automation-core** for TypeScript integration
 
-## Swift CLI Pattern
+## Swift CLI pattern
 
-### Create Swift Package
+### Create Swift package
 
 ```bash
 mkdir reminders-cli
@@ -114,14 +115,14 @@ struct RemindersCLI {
 }
 ```
 
-### Build and Run
+### Build and run
 
 ```bash
 swift build -c release
 .build/release/reminders-cli
 ```
 
-## TypeScript Integration
+## TypeScript integration
 
 ```typescript
 interface Reminder {
@@ -145,7 +146,7 @@ async function getReminders(): Promise<Reminder[]> {
 }
 ```
 
-## Common Patterns
+## Common patterns
 
 ### Today's Reminders
 
@@ -160,7 +161,7 @@ let predicate = store.predicateForIncompleteReminders(
 )
 ```
 
-### Create Reminder
+### Create reminder
 
 ```swift
 let reminder = EKReminder(eventStore: store)
@@ -181,7 +182,7 @@ First run will prompt for permission:
 [Don't Allow] [OK]
 ```
 
-## What JXA Cannot Do
+## What JXA cannot do
 
 JXA is severely limited with Reminders:
 
@@ -192,7 +193,7 @@ const lists = Reminders.lists().map(l => l.name())
 // Cannot access actual reminder items!
 ```
 
-## Additional Resources
+## Additional resources
 
 - **eventkit-requirements.md** - Why EventKit is required
 - **swift-cli-pattern.md** - Building Swift CLIs for automation

@@ -1,6 +1,6 @@
-# Calendar EventKit Limitations
+# Calendar EventKit limitations
 
-## What JXA Can Do ✅
+## What JXA can do
 
 - Read events and calendars
 - Create basic events
@@ -9,7 +9,7 @@
 - Filter by date/title
 - Access event details
 
-## What Requires EventKit ❌
+## What requires EventKit
 
 - Complex recurrence patterns
 - Alarm configuration
@@ -21,7 +21,7 @@
 
 For 95% of automation tasks, JXA is sufficient. Use Swift CLI with EventKit only if you need the advanced features listed above.
 
-## EventKit Example (Swift)
+## EventKit example (Swift)
 
 ```swift
 import EventKit

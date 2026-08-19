@@ -1,10 +1,10 @@
-# Pippin Agent Workflow Patterns
+# Pippin Agent workflow patterns
 
 Common multi-step workflows for Claude Code as the pippin consumer.
 
 ---
 
-## Morning Briefing
+## Morning briefing
 
 Gather mail, calendar, and reminders in parallel for a daily summary.
 
@@ -22,7 +22,7 @@ Process results: summarize unread mail count, list today's remaining events, lis
 
 ---
 
-## Inbox Triage
+## Inbox triage
 
 Search for specific emails, read them, then act.
 
@@ -40,7 +40,7 @@ pippin mail move "iCloud||INBOX||12345" --to Trash --format agent
 
 ---
 
-## Bulk Archiving by Rule
+## Bulk archiving by rule
 
 For clutter that is sender-concentrated, an explicit rules file beats judging
 each message: it is predictable, free, and far faster than a per-message AI
@@ -62,12 +62,12 @@ pippin mail apply-rules --account iCloud --max-actions 50 --live --format agent
 Guardrails are on by default: nothing newer than `--min-age-days` (14) is
 touched, `--max-actions` (200) caps a run acting oldest-first, and a message
 whose date won't parse is held rather than moved. A run reporting
-`planned: 0` with a non-zero `matched` is the age floor holding everything —
-not a matching failure. Moves are reversible; there is no hard-delete for mail.
+`planned: 0` with a non-zero `matched` means the age floor held every match.
+It is not a matching failure. Moves are reversible; there is no hard-delete for mail.
 
 ---
 
-## Note-Taking Workflow
+## Note-taking workflow
 
 Create a note, then verify it was created.
 
@@ -84,7 +84,7 @@ pippin notes edit <id-from-step-2> --body "Action items: ..." --append --format 
 
 ---
 
-## Reminder Management
+## Reminder management
 
 List, complete, and create reminders.
 
@@ -101,7 +101,7 @@ pippin reminders create "Follow up with Alice" --due 2026-03-15 --priority high 
 
 ---
 
-## Calendar Planning
+## Calendar planning
 
 Check free time, create an event, verify it appears.
 
@@ -123,7 +123,7 @@ pippin calendar search --query "1:1 with Bob" --format agent
 
 ---
 
-## Browser Research Workflow
+## Browser research workflow
 
 Open a page, snapshot it, interact with elements.
 
@@ -147,7 +147,7 @@ pippin browser fetch "https://example.com/api/data"
 
 ---
 
-## Contact Lookup
+## Contact lookup
 
 Find a contact and get their email for sending mail.
 
@@ -168,7 +168,7 @@ pippin mail send \
 
 ---
 
-## Error Handling Pattern (envelope v1)
+## Error handling pattern (envelope v1)
 
 Every `--format agent` response is an envelope: `{"v":1,"status":"ok|error","duration_ms":N,
 "data":…}` or `{…,"status":"error","error":{"code","message","remediation"}}`. Branch on
@@ -200,6 +200,6 @@ else
 fi
 ```
 
-Common `error.code` values: `access_denied` (TCC — surface `.error.remediation`),
+Common `error.code` values: `access_denied` (TCC: surface `.error.remediation`),
 `not_found`, `timeout`, `usage`. A `status:"ok"` with a `warnings` entry means partial
-results — re-run narrower for the rest.
+results: re-run narrower for the rest.

@@ -1,35 +1,36 @@
 ---
 name: doc-navigator
-description: This skill should be used when the user asks to "check the docs", "look up in docs", "what does the documentation say", "find in the docs", references a known harvested documentation set by name, or needs to navigate previously harvested documentation stored in the Claude Context Library.
-version: 1.0.0
+description: Use when the user asks to "check the docs", "look up in docs", "what does the documentation say", "find in the docs", references a known harvested documentation set by name, or needs to navigate previously harvested documentation stored in the Claude Context Library.
+metadata:
+  version: "1.0.0"
 ---
 
-# Documentation Navigator
+# Documentation navigator
 
-Navigate harvested documentation stored in the Claude Context Library using progressive disclosure — load only what's needed to answer the user's question.
+Navigate harvested documentation stored in the Claude Context Library using progressive disclosure: load only what's needed to answer the user's question.
 
-## When to Use
+## When to use
 
 - User asks about content from a previously harvested documentation set
 - User references a known doc set by name (e.g., "check the Apple HIG", "what do the Tailscale docs say")
 - User asks to "look up" or "find" something in documentation
 - User asks "what does the documentation say about X"
 
-## Navigation Protocol
+## Navigation protocol
 
-**Always follow this progressive disclosure pattern — never load all pages at once.**
+**Always follow this progressive disclosure pattern: never load all pages at once.**
 
-### Step 1: Identify the Doc Set
+### Step 1: identify the doc set
 
 Read the known-docs registry to find the relevant documentation:
 
 ```
-Read ${CLAUDE_PLUGIN_ROOT}/skills/doc-navigator/references/known-docs.md
+Read references/known-docs.md
 ```
 
 Match the user's request to a known doc set by name, slug, or source domain.
 
-### Step 2: Read the Root Index
+### Step 2: read the root index
 
 Read the doc set's root `_index.md` to understand its structure:
 
@@ -42,7 +43,7 @@ This gives you:
 - Section listing with page counts
 - Metadata (source URL, harvest date)
 
-### Step 3: Navigate to the Right Section
+### Step 3: navigate to the right section
 
 Based on the user's question, read the relevant section's `_index.md`:
 
@@ -52,7 +53,7 @@ Read ~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Claude Context Libr
 
 This lists all pages in that section with descriptions.
 
-### Step 4: Read the Specific Page
+### Step 4: read the specific page
 
 Read only the page(s) that answer the user's question:
 
@@ -60,14 +61,14 @@ Read only the page(s) that answer the user's question:
 Read ~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Claude Context Library/contexts/technical/{slug}/{section}/{page}.md
 ```
 
-### Step 5: Cite the Source
+### Step 5: cite the source
 
 When providing information from harvested docs:
 - Reference the original source URL (in page frontmatter)
 - Note the harvest date so the user knows freshness
 - If content seems outdated, suggest re-harvesting with `/harvest-docs`
 
-## Key Principles
+## Key principles
 
 1. **Progressive disclosure**: Root index -> section index -> specific page. Never bulk-read.
 2. **Cite sources**: Always mention which doc page the answer came from.
@@ -75,7 +76,7 @@ When providing information from harvested docs:
 4. **Cross-reference**: If multiple pages are relevant, read them sequentially, not all at once.
 5. **Admit gaps**: If the harvested docs don't cover the topic, say so and suggest the original URL.
 
-## Quick Reference
+## Quick reference
 
 | Action | How |
 |--------|-----|
@@ -85,7 +86,7 @@ When providing information from harvested docs:
 | Get specific content | Read `{ccl_path}/{section}/{page}.md` |
 | Re-harvest docs | Use `/harvest-docs` command |
 
-## Error Handling
+## Error handling
 
 - **Doc set not found**: Tell user it hasn't been harvested yet, suggest `/harvest-docs <url>`
 - **Section not found**: List available sections from root `_index.md`

@@ -1,4 +1,4 @@
-# macOS Automation Permissions Guide
+# macOS automation permissions guide
 
 Comprehensive guide to understanding and troubleshooting automation permissions on macOS.
 
@@ -6,9 +6,9 @@ Comprehensive guide to understanding and troubleshooting automation permissions 
 
 macOS requires explicit user permission for applications to control other applications through AppleScript or JXA. This security feature prevents malicious scripts from accessing sensitive data or performing unwanted actions.
 
-## Permission System
+## Permission system
 
-### Automation Privacy Controls
+### Automation privacy controls
 
 Starting with macOS Mojave (10.14), Apple introduced strict privacy controls for automation:
 
@@ -28,7 +28,7 @@ Terminal
 
 This means Terminal can control Mail and Calendar, but not Notes.
 
-## Common Error Messages
+## Common error messages
 
 ### "Not authorized to send Apple events"
 
@@ -93,9 +93,9 @@ if (messages.length > 0) {
 }
 ```
 
-## Permission Flow
+## Permission flow
 
-### Initial Access Attempt
+### Initial access attempt
 
 When your script first tries to control an app:
 
@@ -111,16 +111,16 @@ When your script first tries to control an app:
 2. **If you click OK:** Permission granted, script proceeds
 3. **If you click Don't Allow:** Permission denied, script fails
 
-### Persistent Permissions
+### Persistent permissions
 
 Once granted, permissions persist until:
 - Manually revoked in System Settings
 - App is reinstalled
 - System reset
 
-## Granting Permissions
+## Granting permissions
 
-### Method 1: Automatic (Recommended)
+### Method 1: automatic (recommended)
 
 Run your automation script - macOS will prompt automatically:
 
@@ -130,7 +130,7 @@ osascript -l JavaScript -e 'Application("Mail").inbox().unreadCount()'
 
 If not authorized, you'll see the permission dialog.
 
-### Method 2: Manual Configuration
+### Method 2: manual configuration
 
 1. Open **System Settings**
 2. Click **Privacy & Security**
@@ -138,7 +138,7 @@ If not authorized, you'll see the permission dialog.
 4. Find your terminal/app in the list
 5. Enable checkboxes for apps you want to control
 
-### Method 3: System Events Approach
+### Method 3: system events approach
 
 Some operations use System Events as intermediary:
 
@@ -148,9 +148,9 @@ const System = Application('System Events')
 System.processes.byName('Mail').exists()
 ```
 
-## Special Cases
+## Special cases
 
-### Full Disk Access
+### Full disk access
 
 Some operations may require **Full Disk Access** in addition to automation permissions:
 
@@ -169,7 +169,7 @@ Some operations may require **Full Disk Access** in addition to automation permi
 
 ### Reminders and Calendar (EventKit)
 
-Reminders and Calendar use **additional permissions**:
+Reminders and Calendar use **extra permissions**:
 
 **Reminders access:**
 - System Settings → Privacy & Security → Reminders
@@ -188,7 +188,7 @@ if !granted {
 }
 ```
 
-### Accessibility Permission
+### Accessibility permission
 
 Some advanced operations require **Accessibility** permission:
 
@@ -203,7 +203,7 @@ Some advanced operations require **Accessibility** permission:
 
 ## Troubleshooting
 
-### Permission Dialog Not Appearing
+### Permission dialog not appearing
 
 **Problem:** Running script but no permission dialog shows.
 
@@ -223,7 +223,7 @@ osascript -l JavaScript -e 'console.log("test")'
 # Check System Settings → Automation for denied permissions
 ```
 
-### Permission Granted But Still Failing
+### Permission granted but still failing
 
 **Problem:** Checkbox is enabled in System Settings but script fails.
 
@@ -251,7 +251,7 @@ osascript -l JavaScript -e 'console.log("test")'
    # Re-run script to trigger new permission request
    ```
 
-### Different Terminal Apps
+### Different terminal apps
 
 Each terminal application needs its own permissions:
 
@@ -264,7 +264,7 @@ Each terminal application needs its own permissions:
 
 If you switch terminal apps, you need to grant permissions again.
 
-### Claude Code Specific
+### Claude code specific
 
 When running scripts through Claude Code:
 
@@ -272,9 +272,9 @@ When running scripts through Claude Code:
 2. Grant Claude permission to control target apps
 3. May need to restart Claude Code after granting
 
-## Best Practices
+## Best practices
 
-### Graceful Permission Handling
+### Graceful permission handling
 
 ```typescript
 async function safeMailAccess() {
@@ -297,7 +297,7 @@ async function safeMailAccess() {
 }
 ```
 
-### Check Before Running
+### Check before running
 
 ```typescript
 async function checkMailPermissions(): Promise<boolean> {
@@ -317,7 +317,7 @@ if (!await checkMailPermissions()) {
 }
 ```
 
-### User Instructions
+### User instructions
 
 When distributing scripts, include permission instructions:
 
@@ -335,9 +335,9 @@ When distributing scripts, include permission instructions:
 6. Run the script again
 ```
 
-## Security Considerations
+## Security considerations
 
-### Why Permissions Matter
+### Why permissions matter
 
 Automation access allows scripts to:
 - Read all email content and metadata
@@ -348,7 +348,7 @@ Automation access allows scripts to:
 
 **Only grant to trusted applications and scripts.**
 
-### Revoking Access
+### Revoking access
 
 To remove automation permissions:
 
@@ -357,7 +357,7 @@ To remove automation permissions:
 3. Uncheck boxes for apps you want to revoke
 4. Or remove the app entirely from the list
 
-### Sandboxed Apps
+### Sandboxed apps
 
 Some App Store apps are sandboxed and **cannot** use automation:
 - Cannot be controlled via AppleScript/JXA
@@ -366,9 +366,9 @@ Some App Store apps are sandboxed and **cannot** use automation:
 
 **Solution:** Use non-sandboxed versions or alternatives.
 
-## Testing Permissions
+## Testing permissions
 
-### Quick Test Script
+### Quick test script
 
 ```bash
 #!/bin/bash

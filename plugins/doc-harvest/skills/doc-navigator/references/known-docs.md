@@ -1,4 +1,4 @@
-# Known Harvested Documentation
+# Known harvested documentation
 
 Documentation sets harvested by the doc-harvest plugin and stored in the Claude Context Library.
 

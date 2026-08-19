@@ -1,10 +1,11 @@
 ---
 name: notes-automation
-description: This skill should be used when the user asks to "automate Notes app", "read notes programmatically", "create notes", "search notes", "access note folders", "get note content", or mentions Notes.app automation, note scripting, or macOS notes workflows.
-version: 1.0.0
+description: Use when the user asks to "automate Notes app", "read notes programmatically", "create notes", "search notes", "access note folders", "get note content", or mentions Notes.app automation, note scripting, or macOS notes workflows.
+metadata:
+  version: "1.0.0"
 ---
 
-# Notes.app Automation
+# Notes.app automation
 
 Automate Notes.app using JXA for reading, creating, and searching notes programmatically.
 
@@ -19,16 +20,16 @@ Notes.app provides scripting support for note management. Use this skill for kno
 - **Notes.app running**
 - **macos-automation-core** loaded
 
-## Core Capabilities
+## Core capabilities
 
 | Category | Operations | JXA Support |
 |----------|------------|-------------|
-| Reading | Access notes, read content, check properties | ✅ Full |
-| Creating | Create notes, set content | ✅ Full |
-| Searching | Search by title, content, folder | ✅ Full |
-| Folders | List folders, access notes in folder | ✅ Full |
+| Reading | Access notes, read content, check properties | Yes Full |
+| Creating | Create notes, set content | Yes Full |
+| Searching | Search by title, content, folder | Yes Full |
+| Folders | List folders, access notes in folder | Yes Full |
 
-## Quick Reference
+## Quick reference
 
 | Task | JXA Pattern |
 |------|-------------|
@@ -39,7 +40,7 @@ Notes.app provides scripting support for note management. Use this skill for kno
 | Create note | `Notes.Note({name: '...', body: '...'})` |
 | List folders | `Notes.folders()` |
 
-## TypeScript Integration
+## TypeScript integration
 
 ```typescript
 interface Note {
@@ -67,9 +68,9 @@ async function getRecentNotes(limit: number = 10): Promise<Note[]> {
 }
 ```
 
-## Common Patterns
+## Common patterns
 
-### Search Notes
+### Search notes
 
 ```typescript
 async function searchNotes(query: string): Promise<Note[]> {
@@ -93,7 +94,7 @@ async function searchNotes(query: string): Promise<Note[]> {
 }
 ```
 
-### Create Note
+### Create note
 
 ```typescript
 async function createNote(title: string, content: string): Promise<void> {
@@ -112,14 +113,14 @@ async function createNote(title: string, content: string): Promise<void> {
 
 ## Limitations
 
-### Known Issues
+### Known issues
 
-- ❌ HTML content rendering varies
-- ❌ Attachments have limited support
-- ❌ Sync timing can affect availability
-- ⚠️ Large notes may take time to load
+- No HTML content rendering varies
+- No Attachments have limited support
+- No Sync timing can affect availability
+- Warning: Large notes may take time to load
 
-## Additional Resources
+## Additional resources
 
 - **notes-scripting-dictionary.md** - Complete API reference
 

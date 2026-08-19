@@ -1,14 +1,15 @@
 ---
 name: xcode-project-management
-description: This skill should be used when the user asks to "add a file to xcode", "add a new target", "add an entitlement", "enable a capability", "add a Swift package", "add an SPM dependency", "add a framework", "change deployment target", "configure code signing", "add a build phase", "create a new group in xcode", or any task that requires modifying the Xcode project structure rather than just editing Swift source code.
-version: 1.0.0
+description: Use when the user asks to "add a file to xcode", "add a new target", "add an entitlement", "enable a capability", "add a Swift package", "add an SPM dependency", "add a framework", "change deployment target", "configure code signing", "add a build phase", "create a new group in xcode", or any task that requires modifying the Xcode project structure rather than just editing Swift source code.
+metadata:
+  version: "1.0.0"
 ---
 
-# Xcode Project Management
+# Xcode project management
 
-Use the Xcode MCP to modify project structure — adding files, targets, entitlements, capabilities, and dependencies. These operations modify the `.xcodeproj` or `Package.swift` and are best done via MCP rather than manual XML editing, which can corrupt project state.
+Use the Xcode MCP to modify project structure: adding files, targets, entitlements, capabilities, and dependencies. These operations modify the `.xcodeproj` or `Package.swift` and are best done via MCP rather than manual XML editing, which can corrupt project state.
 
-## Adding Files to the Project
+## Adding files to the project
 
 Creating a Swift file and adding it to an Xcode project are two separate steps:
 
@@ -23,7 +24,7 @@ Creating a Swift file and adding it to an Xcode project are two separate steps:
 
 **Group hierarchy tip:** Specify the parent group to place the file in the right location in Xcode's navigator. Xcode groups don't have to match the filesystem structure, but keeping them aligned is best practice.
 
-## Adding New Targets
+## Adding new targets
 
 ```
 "Add a new SwiftUI iOS app target called MyAppWidget"
@@ -40,9 +41,9 @@ After adding a target, set its deployment target and bundle ID:
 "Set the bundle identifier for the HomeWidget target to com.mycompany.myapp.homewidget"
 ```
 
-## Entitlements and Capabilities
+## Entitlements and capabilities
 
-### Adding Entitlements
+### Adding entitlements
 
 ```
 "Add the com.apple.security.network.client entitlement to the MyApp target"
@@ -50,7 +51,7 @@ After adding a target, set its deployment target and bundle ID:
 "Add the background fetch background mode entitlement"
 ```
 
-### Enabling Capabilities (Xcode Managed)
+### Enabling capabilities (Xcode managed)
 
 Xcode capabilities (which modify both entitlements and provisioning) are best requested as:
 
@@ -65,16 +66,16 @@ Xcode capabilities (which modify both entitlements and provisioning) are best re
 
 Common capabilities: Push Notifications, iCloud, HealthKit, HomeKit, App Groups, Sign In with Apple, In-App Purchase, Wallet, Network Extensions, Associated Domains.
 
-### Associated Domains
+### Associated domains
 
 ```
 "Add the associated domain webcredentials:myapp.com to the main target"
 "Add applinks:myapp.com to the associated domains entitlement"
 ```
 
-## Swift Package Manager Dependencies
+## Swift package manager dependencies
 
-### Adding Packages (App Targets)
+### Adding packages (app targets)
 
 For app targets (not package-only projects), use Xcode MCP to avoid manual xcodeproj edits:
 
@@ -84,9 +85,9 @@ For app targets (not package-only projects), use Xcode MCP to avoid manual xcode
 "Add the Alamofire package (https://github.com/Alamofire/Alamofire.git) with version up to next major from 5.0.0"
 ```
 
-### For Package.swift Projects
+### For Package.swift projects
 
-For Swift package targets, directly edit `Package.swift` using the Edit tool — SPM reads it directly without Xcode registration:
+For Swift package targets, directly edit `Package.swift` using the Edit tool: SPM reads it directly without Xcode registration:
 
 ```swift
 // Edit Package.swift directly: add to dependencies array
@@ -100,7 +101,7 @@ Then resolve via Xcode MCP:
 "Resolve Swift package dependencies in the current project"
 ```
 
-## Build Settings
+## Build settings
 
 ```
 "Set the Swift language version to Swift 6 for the MyApp target"
@@ -111,7 +112,7 @@ Then resolve via Xcode MCP:
 "Set ENABLE_TESTABILITY to YES for the debug configuration"
 ```
 
-## Build Phases
+## Build phases
 
 ```
 "Add a Run Script build phase to the MyApp target that runs swiftlint"
@@ -120,7 +121,7 @@ Then resolve via Xcode MCP:
 "Move the Compile Sources phase before the Run Script phase in MyApp"
 ```
 
-## Code Signing
+## Code signing
 
 For code signing issues, Xcode MCP can configure but the provisioning profile must exist in your Apple Developer account:
 
@@ -130,9 +131,9 @@ For code signing issues, Xcode MCP can configure but the provisioning profile mu
 "Set CODE_SIGN_IDENTITY to Apple Development for the debug configuration"
 ```
 
-## Project Configuration Tips
+## Project configuration tips
 
 - **Xcodeproj edits via MCP** are tracked in Xcode's conversation history and can be rolled back
-- **Package.swift edits** via Write/Edit tool are not tracked by Xcode's history — use version control
+- **Package.swift edits** via Write/Edit tool are not tracked by Xcode's history: use version control
 - **Entitlement keys** follow Apple's reverse-DNS convention: `com.apple.developer.*` for managed capabilities, `com.apple.security.*` for sandbox
-- **Target membership** must be set when adding files — a file on disk but not in the project is invisible to the compiler
+- **Target membership** must be set when adding files: a file on disk but not in the project is invisible to the compiler

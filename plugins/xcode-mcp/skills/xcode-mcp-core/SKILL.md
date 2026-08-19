@@ -1,12 +1,13 @@
 ---
 name: xcode-mcp-core
-description: This skill should be used when the user asks to "use xcode", "open in xcode", "do something in xcode", "use the xcode mcp", or whenever working in a directory containing .xcodeproj, .xcworkspace, or Package.swift files and an Xcode-specific action is needed. Also activates when user asks generally "what can the Xcode MCP do?" or "how do I use xcode from Claude?".
-version: 1.0.0
+description: Use when the user asks to "use xcode", "open in xcode", "do something in xcode", "use the xcode mcp", or whenever working in a directory containing .xcodeproj, .xcworkspace, or Package.swift files and an Xcode-specific action is needed. Also activates when user asks generally "what can the Xcode MCP do?" or "how do I use xcode from Claude?".
+metadata:
+  version: "1.0.0"
 ---
 
-# Xcode MCP Core
+# Xcode MCP core
 
-The Xcode MCP bridge (`xcrun mcpbridge`) connects Claude Code to a running Xcode instance via the Model Context Protocol. It exposes a **single natural-language tool** — request any Xcode action by describing it in plain English, and Xcode performs it.
+The Xcode MCP bridge (`xcrun mcpbridge`) connects Claude Code to a running Xcode instance via the Model Context Protocol. It exposes a **single natural-language tool**: request any Xcode action by describing it in plain English, and Xcode performs it.
 
 ## Prerequisites
 
@@ -14,24 +15,24 @@ Before using any Xcode MCP request:
 
 1. **Xcode must be open** with the target project or workspace loaded
 2. **External agent access must be enabled:** Xcode → Settings → Intelligence → Model Context Protocol → "Allow external agents to use Xcode tools": ON
-3. The Xcode MCP is configured as a user-scoped server — it is available in any Claude Code session under your home directory
+3. The Xcode MCP is configured as a user-scoped server: it is available in any Claude Code session under your home directory
 4. The MCP bridge was added via: `claude mcp add --transport stdio xcode -- xcrun mcpbridge`
 
-### Intelligence Settings Overview
+### Intelligence settings overview
 
 Xcode's Intelligence settings (Xcode → Settings → Intelligence) organize coding tools into three sections:
 
-- **Agents** — Claude Agent, Codex (install via "Get" button, sign in with account or API key)
-- **Model Context Protocol** — "Allow external agents to use Xcode tools" toggle (this is what Claude Code uses)
-- **Chat** — ChatGPT in Xcode, Claude Sonnet & Opus, custom providers (Internet Hosted or Locally Hosted supporting Chat Completions API at `/v1/models` and `/v1/chat/completions`)
+- **Agents**: Claude Agent, Codex (install via "Get" button, sign in with account or API key)
+- **Model Context Protocol**: "Allow external agents to use Xcode tools" toggle (this is what Claude Code uses)
+- **Chat**: ChatGPT in Xcode, Claude Sonnet & Opus, custom providers (Internet Hosted or Locally Hosted supporting Chat Completions API at `/v1/models` and `/v1/chat/completions`)
 
 **Agent permissions:** Click the Permissions row under Agents to manage Allowed Commands (CLI tools) and Allowed Tools (MCP tools) that all agents can use.
 
-**Claude Agent config:** `~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig` — set default model, add MCP servers, create skills for the in-Xcode Claude Agent.
+**Claude Agent config:** `~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig`: set default model, add MCP servers, create skills for the in-Xcode Claude Agent.
 
 **MDM restriction:** Set `CodingAssistantAllowExternalIntegrations` to `false` in an MDM profile to disable the coding assistant on managed devices.
 
-## Using the Xcode MCP Tool
+## Using the Xcode MCP tool
 
 The tool accepts a plain English description of the desired action. Structure requests as imperative commands directed at Xcode:
 
@@ -48,7 +49,7 @@ The tool accepts a plain English description of the desired action. Structure re
 - Build output, test results, and error diagnostics come back as the tool response
 - Xcode's project history/rollback feature tracks all changes made via MCP
 
-## Capabilities Catalog
+## Capabilities catalog
 
 | Category | What Xcode MCP Can Do |
 |----------|----------------------|
@@ -63,7 +64,7 @@ The tool accepts a plain English description of the desired action. Structure re
 | **Diagnostics** | Read compiler errors/warnings with precise file+line context |
 | **Playgrounds** | Generate playground macros for code exploration |
 
-## Decision Tree: MCP vs. Direct Tools
+## Decision tree: MCP vs. direct tools
 
 Use this to choose the right approach:
 
@@ -97,7 +98,7 @@ Running a non-Xcode CLI task (e.g., swiftformat, fastlane)?
   → Use Bash tool directly
 ```
 
-## Effective Request Patterns
+## Effective request patterns
 
 **Be specific about targets and schemes:**
 ```
@@ -123,7 +124,7 @@ Running a non-Xcode CLI task (e.g., swiftformat, fastlane)?
 ✅ "Look up the SwiftData @Model macro documentation"
 ```
 
-## Workflow Integration
+## Workflow integration
 
 The Xcode MCP is most powerful when combined with Claude's direct file tools:
 
@@ -133,15 +134,15 @@ The Xcode MCP is most powerful when combined with Claude's direct file tools:
 4. **Rebuild** via Xcode MCP to confirm clean
 5. **Run tests** via Xcode MCP to validate
 
-This hybrid approach — Claude edits files, Xcode compiles and reports — is faster than `xcodebuild` CLI because it uses Xcode's incremental build system and gives richer diagnostics.
+This hybrid approach: Claude edits files, Xcode compiles and reports: is faster than `xcodebuild` CLI because it uses Xcode's incremental build system and gives richer diagnostics.
 
-## Xcode Coding Assistant
+## Xcode coding assistant
 
 The coding assistant is Xcode's sidebar UI for interacting with agents and chat models (open with Cmd-0). Key features relevant to external agent workflow:
 
 - **Conversation history:** Xcode maintains full transcripts of all agent interactions, including external MCP sessions
 - **Rollback:** Click History button → use slider to unwind changes prompt-by-prompt; click Restore to apply
-- **Auto-apply toggle:** "Automatically apply code changes" button (lower-right) — when off, chat changes appear as proposals to selectively apply
+- **Auto-apply toggle:** "Automatically apply code changes" button (lower-right): when off, chat changes appear as proposals to selectively apply
 - **Context references:** Type `@` in message field to reference specific symbols/files; "Upload files" for external files
 - **Playgrounds & Previews:** Coding tools popover → "Generate a Playground" for `#Playground` macros rendered in canvas
 - **Coding tools popover:** Click the coding intelligence icon in the source editor gutter, or Control-click a symbol and choose Show Coding Tools (Cmd-Opt-0) for Explain, Document, Generate a Playground
@@ -150,15 +151,15 @@ When Claude Code acts as an external agent via MCP, Xcode tracks all MCP-initiat
 
 ## Limitations
 
-- Xcode must be running and have the project open — the MCP bridge has no fallback
+- Xcode must be running and have the project open: the MCP bridge has no fallback
 - Only one project can be active at a time in the Xcode session
 - Some actions (like major refactors) work better directly in Xcode's editor
 - The MCP bridge reflects whatever project is currently open in Xcode's front window
 
-## Additional Skills
+## Additional skills
 
 More detailed guidance in companion skills:
-- **`xcode-build-and-fix`** — Build workflows, error diagnosis, iterative fix cycles
-- **`xcode-project-management`** — Files, targets, entitlements, capabilities, SPM
-- **`xcode-testing`** — Test suites, test plans, coverage reporting
-- **`xcode-docs-and-search`** — DocC generation, Apple documentation search
+- **`xcode-build-and-fix`**: Build workflows, error diagnosis, iterative fix cycles
+- **`xcode-project-management`**: Files, targets, entitlements, capabilities, SPM
+- **`xcode-testing`**: Test suites, test plans, coverage reporting
+- **`xcode-docs-and-search`**: DocC generation, Apple documentation search

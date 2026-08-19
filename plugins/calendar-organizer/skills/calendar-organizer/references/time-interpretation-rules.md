@@ -1,8 +1,8 @@
-# Time Interpretation Rules
+# Time interpretation rules
 
 Complete reference for interpreting times from schedule data.
 
-## Default Times
+## Default times
 
 | Condition | Start | End |
 |-----------|-------|-----|
@@ -10,7 +10,7 @@ Complete reference for interpreting times from schedule data.
 | Conference (no time given) | 8:00 AM | 12:00 PM |
 | All-day event | 8:00 AM | 5:00 PM |
 
-## Suffix Patterns
+## Suffix patterns
 
 | Pattern | Start | End | Example |
 |---------|-------|-----|---------|
@@ -19,7 +19,7 @@ Complete reference for interpreting times from schedule data.
 | "- AM" suffix | 8:00 AM | 12:00 PM | "Surgery - AM" |
 | "- PM" suffix | 1:30 PM | 5:00 PM | "Surgery - PM" |
 
-## Explicit Time Ranges
+## Explicit time ranges
 
 Parse time ranges directly when present:
 
@@ -32,7 +32,7 @@ Parse time ranges directly when present:
 
 When a range like "8-9" is ambiguous (AM/PM), default to AM unless context suggests otherwise.
 
-## Positional Rules (Block/Scanned Calendars)
+## Positional rules (block/scanned calendars)
 
 For calendars with visual sections (dotted lines, morning/afternoon headers):
 
@@ -46,7 +46,7 @@ If a single event text spans both sections, create two separate events:
 1. Morning session: 8:00 AM - 12:00 PM
 2. Afternoon session: 1:30 PM - 5:00 PM
 
-## Contextual Keywords
+## Contextual keywords
 
 | Keyword | Interpretation |
 |---------|---------------|
@@ -56,7 +56,7 @@ If a single event text spans both sections, create two separate events:
 | "lunch" | 12:00 PM - 1:00 PM |
 | "half day" | 8:00 AM - 12:00 PM |
 
-## Priority Order
+## Priority order
 
 When multiple rules conflict, apply in this order:
 1. Explicit time ranges (always win)

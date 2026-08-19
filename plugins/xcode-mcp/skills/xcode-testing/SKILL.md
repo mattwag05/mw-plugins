@@ -1,16 +1,17 @@
 ---
 name: xcode-testing
-description: This skill should be used when the user asks to "run tests", "run unit tests", "run UI tests", "run a specific test", "check test coverage", "run the test suite", "why is this test failing", "set up a test plan", "XCTest", or any task involving running or analyzing tests in an Xcode project.
-version: 1.0.0
+description: Use when the user asks to "run tests", "run unit tests", "run UI tests", "run a specific test", "check test coverage", "run the test suite", "why is this test failing", "set up a test plan", "XCTest", or any task involving running or analyzing tests in an Xcode project.
+metadata:
+  version: "1.0.0"
 ---
 
-# Xcode Testing via MCP
+# Xcode testing via MCP
 
 Use the Xcode MCP to run tests, inspect results, and manage test plans. The MCP routes requests to Xcode's test runner, which provides live feedback and integrates with Test Navigator.
 
-## Running Tests
+## Running tests
 
-### Run All Tests
+### Run all tests
 
 ```
 "Run all tests in the project"
@@ -18,35 +19,35 @@ Use the Xcode MCP to run tests, inspect results, and manage test plans. The MCP 
 "Build and test the MyApp scheme"
 ```
 
-### Run a Specific Test Target
+### Run a specific test target
 
 ```
 "Run all tests in the MyAppTests target"
 "Run the MyAppUITests UI test target"
 ```
 
-### Run a Specific Test Class
+### Run a specific test class
 
 ```
 "Run all tests in the UserRepositoryTests test class"
 "Run the LoginViewModelTests test class"
 ```
 
-### Run a Single Test Method
+### Run a single test method
 
 ```
 "Run the test UserRepositoryTests/testFetchUserReturnsCorrectData"
 "Run only the testLoginWithValidCredentials test method in AuthTests"
 ```
 
-### Run Tests Matching a Pattern
+### Run tests matching a pattern
 
 ```
 "Run all tests whose names contain 'Network'"
 "Run tests in the DataLayer group"
 ```
 
-## Interpreting Test Results
+## Interpreting test results
 
 The MCP response includes Xcode's test output. Key patterns to look for:
 
@@ -64,16 +65,16 @@ When tests fail, the output includes:
 - **Expected vs actual:** `("expected") is not equal to ("actual")`
 - **Custom message:** The message passed to XCTAssert calls
 
-## Common Test Failure Patterns
+## Common test failure patterns
 
-### Assertion Failure
+### Assertion failure
 
 ```
 // XCTAssertEqual(result, expected) failed: ("42") is not equal to ("0")
 // → The function returned 0 instead of 42. Check the implementation logic.
 ```
 
-### Async Test Timeout
+### Async test timeout
 
 ```
 // Asynchronous wait failed - Exceeded timeout of 2 seconds
@@ -81,7 +82,7 @@ When tests fail, the output includes:
 // Fix: Increase timeout or mock the slow dependency
 ```
 
-### Force Unwrap Crash
+### Force unwrap crash
 
 ```
 // Fatal error: Unexpectedly found nil while unwrapping an Optional value
@@ -89,14 +90,14 @@ When tests fail, the output includes:
 // Fix: Use guard let or XCTUnwrap() in the test
 ```
 
-### Actor Isolation (Swift 6)
+### Actor isolation (Swift 6)
 
 ```
 // Expression is 'async' but is not marked with 'await'
 // Fix: Mark test method as async and add await
 ```
 
-## Test Coverage
+## Test coverage
 
 ```
 "Show test coverage for the MyApp target"
@@ -106,7 +107,7 @@ When tests fail, the output includes:
 
 Request coverage after running tests. Xcode generates coverage data per-file and per-function.
 
-## Test Plans
+## Test plans
 
 Test plans (`.xctestplan` files) configure which tests run and with what settings.
 
@@ -124,7 +125,7 @@ Useful test plan configurations:
 - **Environment variables:** Inject test-specific config without code changes
 - **Sanitizers:** Enable Address Sanitizer or Thread Sanitizer for a test run
 
-## Simulator and Device Selection
+## Simulator and device selection
 
 ```
 "Run tests on the iPhone 16 Pro simulator"
@@ -132,18 +133,18 @@ Useful test plan configurations:
 "Run tests on the connected device"
 ```
 
-## Writing Testable Code (Guidance)
+## Writing testable code (guidance)
 
 When asked to write tests or make code more testable:
 
-- **Prefer protocol injection** over concrete type dependencies — allows mocking
+- **Prefer protocol injection** over concrete type dependencies: allows mocking
 - **Use `@testable import`** to access internal types in test targets
 - **Async tests:** Mark test functions `async` and use `await` on the system under test
 - **Actor-isolated code:** Call from a `@MainActor`-isolated test or use `await MainActor.run { ... }`
-- **Use `XCTUnwrap()`** instead of force unwrapping in tests — provides better failure messages
+- **Use `XCTUnwrap()`** instead of force unwrapping in tests: provides better failure messages
 - **`XCTExpectFailure()`** marks known failures to prevent CI flakiness while tracking issues
 
-## When to Use xcodebuild test Instead
+## When to use xcodebuild test instead
 
 Use `xcodebuild test` via Bash when:
 - Running tests in a CI/CD pipeline without a GUI session
