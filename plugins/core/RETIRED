@@ -1,5 +1,6 @@
 # Skill names the core replaced. sync_skills.py moves any copy or link with these names
 # out of every runtime (to backups) and the drift check flags one that comes back.
+# Silent removals: this list and the core/AGENTS.md "Retired skill names" table differ on purpose.
 code-review
 diagnosing-bugs
 grill-with-docs

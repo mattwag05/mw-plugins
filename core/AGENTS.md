@@ -75,8 +75,8 @@ Before your first edit, pick the matching skill below and read `~/.agents/skills
 | `plan` | Work spans more than one session: spec plus tracked issues |
 | `debug` | A bug or regression: reproduce, then find the root cause |
 | `tdd` | New behavior with a test seam: red, then green |
-| `review` | A consequential change: fresh reviewer, at most 3 rounds, findings ledger |
-| `ship-ready` | Before asking to push or merge: checklist, PR body, CI watcher |
+| `review` | A consequential change: fresh reviewer, at most 3 rounds (5 for security or concurrency), findings ledger |
+| `ship-ready` | Before asking to push or merge: checklist, PR body, CI state check |
 | `closeout` | Every session end: docs, issues, local commit, lessons, handoff |
 | `unslop` | Any prose a person will read |
 | `research` | A question that needs primary sources, with findings written to a file |
