@@ -58,7 +58,9 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertEqual((backups[0] / ".hermes/profiles/theo/skills/tdd/SKILL.md").read_text(), "theo copy\n")
         code, out = run(*self.args)
         self.assertIn(" 0 changes", out)
-        self.assertEqual(run("check", *self.args)[0], 0)
+        code, out = run("check", *self.args)
+        self.assertEqual(code, 0)
+        self.assertIn(" and main;", out)  # default ref is main, not the checked-out branch
 
     def test_category_dir_is_never_replaced(self):
         cat = self.home / ".hermes/skills/research"
