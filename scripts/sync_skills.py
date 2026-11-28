@@ -384,7 +384,8 @@ def check_blocks(home, ref):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", nargs="?", choices=["sync", "check"], default="sync")
-    ap.add_argument("--ref", default="HEAD", help="git ref to install from (default HEAD; recorded as a commit)")
+    # main, not HEAD: a feature-branch checkout must not install or report drift against unmerged work.
+    ap.add_argument("--ref", default="main", help="git ref to install from (default main; recorded as a commit)")
     ap.add_argument("--apply", action="store_true", help="make the changes (default: print the plan only)")
     ap.add_argument("--blocks", action="store_true", help="also write the agent-core block into each runtime's instruction file")
     ap.add_argument("--overlay", type=Path, help="host overlay appended inside the block (private, per host)")
