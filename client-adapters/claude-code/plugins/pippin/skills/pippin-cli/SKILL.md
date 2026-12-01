@@ -11,11 +11,13 @@ metadata:
 Notes, Contacts, Voice Memos, Messages) plus audio and browser. It is built for agents:
 every command speaks a stable, versioned JSON envelope.
 
-**Current state:** `pippin --version` reports the release, exposing **76 MCP
+**Current state:** `pippin --version` reports the release, exposing **79 MCP
 tools** (mail, calendar, reminders, contacts, notes, memos, messages, status, doctor,
 agent-info, …). The pippin MCP server is attached for both the **[agent-runtime]/[agent] gateway**
 (stdio, pointed at `~/.local/bin/pippin mcp-server`) and **Claude Cowork** (via the
-`pippin@mw-plugins` plugin's generated MCP configuration). Any agent *without* the MCP attached falls back
+`pippin@mw-plugins` plugin's generated MCP configuration). Cloud clients (Claude Duet,
+cloud Cowork sessions, claude.ai) reach it through `pippin remote setup` and a custom
+connector, with read-only tools unless remote writes were allowed. Any agent *without* the MCP attached falls back
 to the CLI: see "How to call pippin" below.
 
 ## Trigger phrases
