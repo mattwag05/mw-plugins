@@ -21,7 +21,7 @@ Read this when editing existing prose. Each line gives the tell, then the fix.
 ## Style
 - Em dashes: never. Use a period, comma, or parentheses.
 - Colons as mid-sentence connectors: rewrite as two sentences. A colon before a list is fine.
-- Bold on every term, bold-label lists that restate the line, Title Case Headings, decorative emoji, curly quotes: remove or use sentence case and straight quotes.
+- Bold on every term, bold-label lists that restate the line, Title Case Headings, decorative emoji, curly quotes: remove or use sentence case and straight quotes. Scope note: this is about headings in prose documents (notes, reports, emails). It does not apply to slide, infographic or handout headings, which take Matthew's heading rule: descriptive Title Case topic headings, 8 words or fewer.
 
 ## Chat artifacts and filler
 - "Great question", "Certainly!", "I hope this helps", "Let me know if": delete.
@@ -46,3 +46,6 @@ Read this when editing existing prose. Each line gives the tell, then the fix.
 - A first sentence that announces what comes next ("Let me...", "I'll..."): delete it and start with the answer.
 - Empty hedges ("perhaps", "could possibly"): delete. Keep a hedge that carries real uncertainty.
 - Voice: use "I" where it fits, and say so when a reaction is mixed ("fast, but the setup is fiddly").
+
+## Patient-facing or customer-facing text
+- Keep it lean: shortest natural phrasing, no redundant opener, no re-explaining a result just stated, no packed follow-up or next-step logistics. The full rule is in patient-education-handout.

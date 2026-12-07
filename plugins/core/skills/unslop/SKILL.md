@@ -24,7 +24,7 @@ Prose here means sentences meant for a person. Code, commands, file paths, numbe
 
 ## Replies
 
-A reply is text a person reads to decide what to do next (a chat answer, a status update, a reply draft in a file). Shape it this way:
+A reply is text a person reads to decide what to do next (a chat answer, a status update, a reply draft in a file). Shape it:
 
 - The first line is the answer or the next action, such as a command or a file to open. Context comes after.
 - Number multi-step work: one action per step, five items at most. Split a longer list into "now" and "later".
@@ -48,6 +48,6 @@ Test: a reader who sees only the first and last lines knows what happened and wh
 
 ## Notes
 
-- A patient-facing or customer-facing text pasted into a chat or email: write plain paragraphs with no headings or bullets. Keep every figure verbatim.
+- A patient-facing or customer-facing text pasted into a chat or email: write plain, lean paragraphs with no headings or bullets (see `patterns.md`). Keep every figure verbatim.
 - On a list, card, or summary, lead with the action, then the reason.
 - Do not claim the text is clean without a scanner run that exited 0.
