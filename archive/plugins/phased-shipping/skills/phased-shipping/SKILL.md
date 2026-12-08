@@ -152,12 +152,6 @@ Subject line uses conventional-commit style: `feat(area): ...`, `fix(area): ...`
 
 Body explains **why** and highlights non-obvious design decisions: the beat this commit contributes to the chapter. One paragraph per distinct change. If you find yourself describing *what the diff shows*, stop; the diff is already visible. Instead say why the change was worth making, what it unblocks, what you considered and rejected.
 
-Always co-author with Claude:
-
-```
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
-```
-
 Pass via HEREDOC to preserve formatting.
 
 ### Pre-push gate
