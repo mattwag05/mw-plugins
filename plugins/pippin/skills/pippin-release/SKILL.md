@@ -1,11 +1,11 @@
 ---
 name: pippin-release
-description: Cut a Pippin release by updating the version, changelog, tag, repository, and Homebrew tap, then verify both installations. Use for release, ship, or version-bump requests.
+description: "Cut a new pippin release: bump version, tag, push, build and notarize the tarball, publish releases with the .mcpb asset, update the Homebrew tap, verify both installs. Use when the user says \"release vX.Y.Z\", \"ship pippin\", \"cut a release\", or \"bump pippin\"."
 metadata:
-  version: "1.4.0"
+  version: "2.0.0"
 ---
 
-# Pippin release
+# Pippin Release
 
 Prescriptive end-to-end release procedure. Every step matters; skipping the tap update or the dual-install verify leaves users on a stale binary.
 
@@ -18,6 +18,7 @@ User says: "release pippin", "ship vX.Y.Z", "cut a release", "bump pippin to X.Y
 - Working tree is clean on `main` (`git status` shows nothing).
 - All beads issues for the release are closed (`bd ready` shows no in-progress release work).
 - `swift test` passed locally.
+- A signing identity is in the keychain: `security find-identity -v -p codesigning` lists a `Developer ID Application` identity. `scripts/sign.sh` falls back to an ad-hoc signature with only a warning, and the formula's `test do` rejects an ad-hoc asset, so check before tagging.
 - You are in the main checkout, not a worktree (the Homebrew tap is at `/opt/homebrew/...`, accessible from anywhere, but releases should land on `main`).
 
 ## Steps
@@ -57,24 +58,42 @@ The annotated tag (`-a`) is **required**: bare `git tag vX.Y.Z` fails with "no t
 
 ### 6. Push commit + tag
 
+Stop and obtain Matt's explicit approval for this exact Git push. Local commits and tags do not need approval, but remote Git writes do.
+
 ```bash
 git push origin main --tags
 ```
 
-**Before tagging**, run `make ci` (or `make ci-vm`) locally and confirm green: the GitHub `ci.yml` build/test workflow is **disabled**, so nothing on push catches build/test failures.
+**Before tagging**, run `make ci` (or `make ci-vm`) locally and confirm green: there is no GitHub build/test workflow (`ci.yml` deleted), so nothing on push catches build/test failures.
 
-The GitHub **`release.yml` workflow is also disabled** (pippin-6qi: its `macos-15` runner kept cancelling). The tag push fires the self-hosted **`.forgejo/workflows/release.yaml`** (publishes to the tailnet Forgejo), but the **GitHub release is published locally**: do it now:
+There is **no GitHub `release.yml` workflow** (disabled pippin-6qi, its `macos-15` runner kept cancelling, then deleted). The tag push fires the self-hosted **`.forgejo/workflows/release.yaml`** (publishes to the tailnet Forgejo), but the **GitHub release is published locally**: do it now:
+
+`gh release create --verify-tag` needs the tag on **GitHub**, which only gets it via the Forgejo push-mirror. Confirm sync first (it propagated within seconds on v0.37.0, but a lagging mirror fails the create): `gh api repos/mattwag05/pippin/git/refs/tags/vX.Y.Z --jq '.ref'`: retry after a short wait if 404.
 
 ```bash
 make tarball   # → .build/release-artifacts/pippin-X.Y.Z-arm64-macos.tar.gz
 awk "/^## \[X.Y.Z\]/{f=1;next} f&&/^## \[/{exit} f{print}" CHANGELOG.md > /tmp/notes.md
-gh release create vX.Y.Z --title "vX.Y.Z — pippin" --notes-file /tmp/notes.md --verify-tag \
+gh release create vX.Y.Z --title "vX.Y.Z: pippin" --notes-file /tmp/notes.md --verify-tag \
   .build/release-artifacts/pippin-X.Y.Z-arm64-macos.tar.gz
 ```
+
+Before `gh release create`, confirm the asset is Developer ID signed: `codesign -dvv .build/release-artifacts/pippin-X.Y.Z-arm64-macos 2>&1 | grep Authority` must print `Authority=Developer ID Application: …`. If it doesn't, stop; do not upload an ad-hoc asset.
+
+Then notarize the same binary (pippin-zhv0). Codesign gives a Developer ID signature a secure timestamp by default, and the hardened runtime is always on, so `make tarball` output is ready as built. Notarizing changes no bytes, so the asset and the formula `sha256` stay valid:
+
+```bash
+cd .build/release-artifacts
+ditto -c -k --keepParent pippin-X.Y.Z-arm64-macos pippin-X.Y.Z.zip
+xcrun notarytool submit pippin-X.Y.Z.zip --keychain-profile pippin-notary --wait
+```
+
+It must end with `status: Accepted`; on `Invalid`, read `xcrun notarytool log <id> --keychain-profile pippin-notary` and fix before uploading. A bare Mach-O cannot be stapled, so Gatekeeper checks the ticket online. The `pippin-notary` profile is an App Store Connect team API key (Developer role) in the login keychain, stored once with `xcrun notarytool store-credentials pippin-notary`; it is not on the Forgejo runner, so this step stays local.
 
 This reproduces exactly what the old `release.yml` produced (title, changelog body, arm64 asset, not a pre-release). Verify with `gh release view vX.Y.Z`.
 
 ### 7. Update the Homebrew tap formula
+
+If `/opt/homebrew/Library/Taps/mattwag05/homebrew-tap` does not exist (fresh machine, or after a Mac reset), run `brew tap mattwag05/tap` first. It clones the GitHub-primary tap repo.
 
 The formula installs the **pre-signed release tarball** (not a from-source build) so brew binaries carry a stable Developer ID signature. **Step 6 must have run first**: the asset has to exist on the GitHub release before the formula points at it. Edit `/opt/homebrew/Library/Taps/mattwag05/homebrew-tap/Formula/pippin.rb` and update:
 
@@ -84,9 +103,11 @@ The formula installs the **pre-signed release tarball** (not a from-source build
 - `sha256` → `shasum -a 256 .build/release-artifacts/pippin-X.Y.Z-arm64-macos.tar.gz` (must match the uploaded asset)
 - `assert_match` version string → the new version
 
-Then lint: `brew style mattwag05/tap/pippin` (must be clean). The `test do` block asserts both the version and a `Developer ID Application` signature: if the asset is ad-hoc, the formula test fails by design.
+Then lint: `brew style mattwag05/tap/pippin` (must be clean, apart from the known `FormulaAudit/InstallSteps` offense tracked in pippin-s8d4). The `test do` block asserts both the version and a `Developer ID Application` signature, so an ad-hoc asset fails the formula test by design.
 
 ### 8. Commit and push the tap
+
+Create the local tap commit without waiting. Obtain Matt's explicit approval before pushing it.
 
 ```bash
 cd /opt/homebrew/Library/Taps/mattwag05/homebrew-tap
@@ -103,6 +124,14 @@ brew upgrade pippin && pippin --version
 
 Expected: prints the new version.
 
+### 9b. Build and attach the Claude Desktop extension
+
+```bash
+make mcpb    # .build/release-artifacts/pippin-X.Y.Z.mcpb, validated
+```
+
+Attach `pippin-X.Y.Z.mcpb` to the GitHub release (`gh release upload vX.Y.Z <file> -R mattwag05/pippin`) and to the Forgejo release. Requires explicit approval, like any release upload.
+
 ### 10. Resolve dual-install shadow
 
 If this machine has both `/opt/homebrew/bin/pippin` and `~/.local/bin/pippin` (from `make install`), `~/.local/bin` sits earlier on PATH and shadows brew. `brew upgrade pippin` alone leaves `which pippin` pointing at the stale local copy.
@@ -115,15 +144,23 @@ If `which` returns `~/.local/bin/pippin`, also run:
 
 ```bash
 make install
+# Restart any launchd services that spawn `pippin mcp-server` so their children pick up the new inode:
+launchctl kickstart -k gui/$(id -u)/<agent-gateway-label>
+# Trust-but-verify: every live MCP child should be on the new binary's inode.
+for p in $(pgrep -f "pippin mcp-server"); do lsof -p "$p" | awk '/txt.*pippin/{print $(NF-1)}'; done | sort -u
+stat -f %i ~/.local/bin/pippin   # each inode above should equal this
 ```
 
-The generated Claude Code adapter for `pippin` uses the bare `pippin` command, so the shadowed version is what Claude Code spawns as the MCP server. Both installations must be current.
+`kickstart -k` restarts only the Hermes gateway. Other hosts keep their own `pippin mcp-server` children on the old inode until they restart: Hermes Desktop (its `hermes serve` backend), the Claude desktop app, and every Claude Code session it hosts. Quit and reopen those apps, then rerun the inode loop above (2026-10-18: six servers across these four hosts, all moved only after the restarts).
+
+The claude-plugins `pippin` plugin's `.mcp.json` uses bare `pippin`, so the shadowed version is what Claude Code actually spawns as the MCP server: both must be current. If more than one launchd-managed service spawns `pippin mcp-server` children, restart all of them or the stragglers stay on the stale binary inode.
 
 ## Failure recovery
 
-- **GitHub release missing after a tag push**: the GitHub `release.yml` is **disabled** (pippin-6qi: `macos-15` runner kept cancelling), so a tag push never auto-creates the GitHub release. This is expected: publishing it locally is **step 6**, not a recovery action. If you skipped it, run the `make tarball` + `gh release create` recipe in step 6.
+- **GitHub release missing after a tag push**: there is no GitHub `release.yml` workflow (disabled pippin-6qi, then deleted), so a tag push never auto-creates the GitHub release. This is expected: publishing it locally is **step 6**, not a recovery action. If you skipped it, run the `make tarball` + `gh release create` recipe in step 6.
 - **Tap push rejected**: someone else updated the tap. `cd /opt/homebrew/Library/Taps/mattwag05/homebrew-tap && git pull --rebase && git push`.
 - **`brew upgrade` says "already up to date"**: `brew update` first, then retry.
+- **`brew upgrade`/`reinstall` fails `build.rb ... exited with 1` (Homebrew 6.0.x tap-trust)**: Homebrew 6.0 added a global tap-trust gate whose in-sandbox check fails the build (with no log) when *any* tap is untrusted, and on 6.0.1 it **still fails even after `brew trust`ing every tap** (verified 2026-06-12: trusting cleared the *warning* but not the build error). Do **NOT** waste time on `brew trust mattwag05/tap/pippin`: pippin's tap is already trusted; that's never the culprit. The reliable workaround is the env-var bypass: `HOMEBREW_NO_REQUIRE_TAP_TRUST=1 brew upgrade pippin` (or set it in your shell rc until Homebrew fixes the gate). The release artifacts are unaffected: the checksum verifies and the binary installs fine under the bypass. Since agents run `~/.local/bin/pippin` (step 10's `make install`), a brew-path hiccup doesn't block the release.
 - **`pippin --version` still shows old version**: see step 10: almost always the dual-install shadow.
 
 ## After release

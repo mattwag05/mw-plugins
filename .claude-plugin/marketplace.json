@@ -49,7 +49,7 @@
       "name": "pippin",
       "source": "./client-adapters/claude-code/plugins/pippin",
       "description": "Use Pippin through MCP or its CLI for Apple mail, calendar, reminders, contacts, notes, memos, messages, and diagnostics.",
-      "version": "1.6.0"
+      "version": "2.0.0"
     },
     {
       "name": "swift-concurrency",

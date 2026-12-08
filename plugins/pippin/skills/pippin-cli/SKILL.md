@@ -2,7 +2,7 @@
 name: pippin-cli
 description: Use Pippin through MCP or its command-line interface for Apple mail, calendar, reminders, contacts, notes, memos, messages, audio, browser work, permissions, and diagnostics.
 metadata:
-  version: "1.5.0"
+  version: "2.0.0"
 ---
 
 # Pippin CLI skill
