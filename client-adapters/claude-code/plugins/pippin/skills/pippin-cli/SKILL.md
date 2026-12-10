@@ -2,7 +2,7 @@
 name: pippin-cli
 description: Use Pippin through MCP or its command-line interface for Apple mail, calendar, reminders, contacts, notes, memos, messages, audio, browser work, permissions, and diagnostics.
 metadata:
-  version: "2.0.0"
+  version: "2.1.1"
 ---
 
 # Pippin CLI skill
@@ -76,6 +76,14 @@ These are the difference between fast, cheap calls and slow, token-heavy ones:
    partial.
 5. **Run independent reads in parallel** (e.g. mail + calendar + reminders for a briefing),
    then process together.
+
+## MCP safety gate (writes over MCP only)
+
+Under the default policy, sends (`mail_send`, `mail_reply`, `mail_forward`, `messages_send`) and every `*_delete` tool first return `confirmation_required` with `error.details.confirmToken`; repeat the same call with `confirmToken` to carry it out. A token works once, for those exact arguments, for 5 minutes. Any mutating tool takes `dryRun: true` to preview without a token. The gate does not apply to the CLI (there, sends preview until `--confirm` and deletes need `--force`).
+
+**Undo:** edits made through MCP (reminders, calendar, notes, contacts, mail move and mark) can be reversed with the `undo` tool and the `id` from `action_log`. CLI edits cannot be undone. Sends, deletes and creates are never undoable.
+
+`pippin doctor` reports an "Installed pippins" row that fails when more than one copy is installed, because each copy holds its own macOS grants. On `access_denied`, run doctor, tell the user what it says (`error.next_step.human_action`), and stop: do not fall back to osascript to get around a grant only a person can give.
 
 ## Output: the agent envelope (v4)
 
@@ -181,6 +189,7 @@ pippin reminders list [--completed] [--priority high|medium|low] [--fields id,ti
 pippin reminders create <title> [--due YYYY-MM-DD] [--priority high|medium|low] [--notes <n>]
 pippin reminders complete <id>
 pippin reminders search <query>
+pippin reminders edit <id> --repeat monthly --append-notes <text>   # also --alert, --timezone, --location; `none` clears
 
 # Notes
 pippin notes list [--folder NAME] [--limit 50] [--fields id,title]
@@ -209,6 +218,18 @@ pippin doctor                                      # permissions + dependency he
 pippin agent-info                   # capability/feature probe
 pippin --version
 ```
+
+Reminders flags on `create` and `edit` (v2.1.0):
+
+| Flag | Accepts | Notes |
+|---|---|---|
+| `--due` | date or ISO 8601 date-time, `none` clears | Date alone = all-day reminder. |
+| `--repeat` | daily, weekly, biweekly, monthly, yearly, weekdays, weekends, `every N days\|weeks\|months\|years`, optional `until DATE`, `none` clears | Needs a due date. |
+| `--alert` | `15m`/`2h`/`1d` before due, or a date-time, `none` clears | Repeatable; replaces all existing alerts. The app shows the alert time as the reminder's date. |
+| `--timezone` | IANA name | Applies to the due time. |
+| `--location` | name plus `--latitude`/`--longitude` (required), `--radius` meters, `--on arrive\|leave`, `none` clears | |
+| `--url` | URL, `none` clears | Also copied into the notes (the app hides the URL field). |
+| `--notes` / `--append-notes` | text | `--notes` replaces; `--append-notes` adds a line (edit only). |
 
 ## Critical gotchas
 
