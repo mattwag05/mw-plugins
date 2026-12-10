@@ -166,10 +166,13 @@ pippin reminders show <id>
 # Full reminder details by ID or prefix.
 
 pippin reminders create <title> [--list ID] [--due YYYY-MM-DD|ISO8601] [--priority high|medium|low|none] [--notes <n>] [--url <u>]
-# Create a reminder.
+#   [--repeat 'monthly'|'every 2 weeks'|'weekly on mon,thu [until YYYY-MM-DD]'] [--alert 1d|DATETIME] [--timezone ZONE]
+#   [--location <name> --latitude N --longitude N [--radius M] [--on arrive|leave]]
+# Create a reminder. A date-only --due is all day. --url is also added to the notes (the app hides the URL field).
 
-pippin reminders edit <id> [--title <t>] [--due <date>] [--priority <p>] [--notes <n>] [--list ID]
-# Edit a reminder.
+pippin reminders edit <id> [--title <t>] [--due <date>] [--priority <p>] [--notes <n>] [--append-notes <n>] [--url <u>] [--list ID] [create's --repeat/--alert/--timezone/--location]
+# Edit a reminder. `none` clears --due, --url, --alert, --repeat, --location.
+# The app shows an alert time as the reminder date. No flag, tags, subtasks, sections, images or assignment (no public API).
 
 pippin reminders complete <id>
 # Mark reminder as completed.

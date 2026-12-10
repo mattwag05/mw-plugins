@@ -181,6 +181,7 @@ pippin reminders list [--completed] [--priority high|medium|low] [--fields id,ti
 pippin reminders create <title> [--due YYYY-MM-DD] [--priority high|medium|low] [--notes <n>]
 pippin reminders complete <id>
 pippin reminders search <query>
+pippin reminders edit <id> --repeat monthly --append-notes <text>   # also --alert, --timezone, --location; `none` clears
 
 # Notes
 pippin notes list [--folder NAME] [--limit 50] [--fields id,title]
