@@ -1,9 +1,9 @@
 # Pippin CLI: command reference
 
-Binary: `/opt/homebrew/bin/pippin` (check `pippin --version`). All commands write
+Binary: `~/.local/bin/pippin` (the TCC-granted stable copy; check `pippin --version`). All commands write
 envelope v4 JSON, and list commands take `--fields a,b,c|all` projection: see
-`../SKILL.md` and `output-formats.md`. TCC permissions attach to the *launching app*; see
-the Permissions section of `../SKILL.md`.
+`../SKILL.md` and `output-formats.md`. TCC grants key on pippin's binary path, not the
+launcher; see the Permissions section of `../SKILL.md`.
 
 ---
 
@@ -173,6 +173,18 @@ pippin reminders create <title> [--list ID] [--due YYYY-MM-DD|ISO8601] [--priori
 pippin reminders edit <id> [--title <t>] [--due <date>] [--priority <p>] [--notes <n>] [--append-notes <n>] [--url <u>] [--list ID] [create's --repeat/--alert/--timezone/--location]
 # Edit a reminder. `none` clears --due, --url, --alert, --repeat, --location.
 # The app shows an alert time as the reminder date. No flag, tags, subtasks, sections, images or assignment (no public API).
+
+Reminders flags (create and edit):
+
+| Flag | Accepts | Notes |
+|---|---|---|
+| `--due` | date or ISO 8601 date-time, `none` clears | Date alone = all-day reminder. |
+| `--repeat` | daily, weekly, biweekly, monthly, yearly, weekdays, weekends, `every N days\|weeks\|months\|years`, optional `until DATE`, `none` clears | Needs a due date. |
+| `--alert` | `15m`/`2h`/`1d` before due, or a date-time, `none` clears | Repeatable; replaces all existing alerts. |
+| `--timezone` | IANA name | Applies to the due time. |
+| `--location` | name plus `--latitude`/`--longitude` (required), `--radius` meters, `--on arrive\|leave`, `none` clears | |
+| `--url` | URL, `none` clears | Also copied into the notes. |
+| `--notes` / `--append-notes` | text | `--notes` replaces; `--append-notes` adds a line (edit only). |
 
 pippin reminders complete <id>
 # Mark reminder as completed.
