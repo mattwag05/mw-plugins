@@ -45,12 +45,13 @@ python3 scripts/build_claude_adapters.py --check
 | `calendar-organizer` | Extract schedules and produce structured events and ICS files. |
 | `doc-harvest` | Harvest documentation sites and navigate indexed local references. |
 | `macos-automation` | Automate Mail, Calendar, Notes, and Reminders on macOS. |
-| `pippin` | Use Pippin through MCP or its command-line interface. |
 | `swift-concurrency` | Write, review, and migrate Swift concurrency code. |
 | `testflight-triage` | Review TestFlight data and track actionable work. |
 | `xcode-mcp` | Build, test, fix, and manage Xcode projects through MCP. |
 
 Retired plugins (ambition, autonomous-execution, i-have-adhd, internet-skill-finder, phased-shipping, project-housekeeping, session-closeout, unslop) live in `archive/plugins/` for history only. Their rules are folded into the 12 core skills; `archive/README.md` and the "Retired skill names" table in `core/AGENTS.md` say where each went.
+
+`pippin` also left this repo: as of pippin v2.2.0 it ships in the [pippin repo](https://github.com/mattwag05/pippin) as a `plugin/` folder with its own marketplace (`claude plugin marketplace add mattwag05/pippin`).
 
 Versions and adapter source paths are recorded in `.claude-plugin/marketplace.json`.
 

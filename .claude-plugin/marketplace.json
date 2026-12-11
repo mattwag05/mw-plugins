@@ -46,12 +46,6 @@
       "version": "1.1.0"
     },
     {
-      "name": "pippin",
-      "source": "./client-adapters/claude-code/plugins/pippin",
-      "description": "Use Pippin through MCP or its CLI for Apple mail, calendar, reminders, contacts, notes, memos, messages, and diagnostics.",
-      "version": "2.0.0"
-    },
-    {
       "name": "swift-concurrency",
       "source": "./client-adapters/claude-code/plugins/swift-concurrency",
       "description": "Write, review, and migrate Swift code using current concurrency patterns and strict checking.",
