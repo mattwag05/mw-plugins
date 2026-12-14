@@ -45,7 +45,8 @@ Use these five steps for every task. Never skip a step silently; write `skip: <r
 1. Use `closeout`. Update the docs that own the changed behavior, close or file issues, and commit the reviewed paths locally.
 2. Ask: what went wrong that a check could have caught? Propose it; do not apply it unasked.
 3. Push, PR, merge, deploy, and live-config changes wait for explicit approval. `ship-ready` defines when to ask.
-4. Hand off: what changed, checks run with results, open gates, next step.
+4. After a verified push or green required CI for the exact PR head, run the closeout cleanup for eligible agent-owned local work. This needs no separate approval.
+5. Hand off: what changed, checks run with results, open gates, next step.
 
 ## When context runs short
 

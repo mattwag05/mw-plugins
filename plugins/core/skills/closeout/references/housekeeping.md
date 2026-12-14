@@ -24,6 +24,22 @@ Read this when closeout includes cleanup, consolidation, memory updates, or unfi
 - Report reclaimed space only after a real deletion, measured with `du`. Moving files to quarantine reclaims nothing.
 - Do not rewrite working code for looks.
 
+## Published work cleanup
+
+1. When a push succeeds or required PR checks pass, record the exact commit from that event and confirm it is the local branch tip. For CI, check the PR head rather than a merge-result SHA or a previous run. Keep a worktree needed for review, follow-up work, or a running job. In a controller-owned ephemeral checkout, leave cleanup to the job controller after publication. The inference step must preserve work needed by later gates.
+2. From outside the linked checkout, verify agent ownership, no active task or build, and the canonical remote and default branch from project bindings. Inventory ignored paths with `git status --porcelain=v1 --untracked-files=all --ignored=matching`. Name only build outputs, dependency trees, logs, and scratch files that this task created and can rebuild or recover. Keep unknown ignored files, shared caches, secrets, and user data. A directory name alone does not prove ownership.
+3. From a stable checkout, invoke the helper bundled with this skill. Use a private, local, same-filesystem recovery directory outside all checkouts and cloud-synced folders. Repeat `--artifact` for every verified ignored path inside the worktree. Omit it when there are none.
+
+   ```sh
+   python3 "$closeout_skill/scripts/retire_worktree.py" \
+     --repo "$repo" --worktree "$worktree" --branch "$branch" --head "$published_head" \
+     --remote "$canonical_remote" --default-branch "$default_branch" \
+     --quarantine "$local_recovery_dir" --artifact .build
+   ```
+
+   If the verified push or PR uses a different branch name on the canonical remote, pass it as `--published-branch`. The helper checks live refs, the registered worktree, and open files with `lsof`. It keeps named artifacts in recovery and requires the exact tip on the canonical publication branch or in the canonical default branch history. A failed check leaves cleanup deferred. If interrupted, inspect the reported recovery directory and Git registration before retrying.
+4. Record the removed local ref and worktree, the recovery path, and any pending cleanup. Remove task-owned scratch files outside the checkout recoverably using the existing cleanup rules. For a main checkout, retain the checkout itself. Switch to an existing safe branch only if idle and clean, recheck the exact published tip from the canonical forge, then retire the task branch locally. Keep the existing approval gates for remote changes. Do not run a broad clean, prune, or shared cache deletion.
+
 ## Unfinished Git work
 
 - Commit only work you understand and that is finished, in coherent groups. Do not adopt or finish someone else's changes.
