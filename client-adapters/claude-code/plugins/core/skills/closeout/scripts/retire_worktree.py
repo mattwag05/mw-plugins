@@ -62,10 +62,32 @@ def ignored_paths(path):
     return {entry[3:].rstrip('/') for entry in entries}
 
 
+DOCKER_LSOF_MOUNT_WARNING = re.compile(
+    r"lsof: WARNING: can't stat\(\) (?:overlay file system "
+    r"(/var/lib/docker/rootfs/overlayfs/[a-f0-9]{64})|nsfs file system "
+    r"(/run/docker/netns/(?:[a-f0-9]{12}|default)))"
+)
+
+
+def only_unrelated_docker_warnings(stderr, target):
+    lines = stderr.splitlines()
+    if len(lines) % 2:
+        return False
+    for warning, continuation in zip(lines[::2], lines[1::2]):
+        match = DOCKER_LSOF_MOUNT_WARNING.fullmatch(warning)
+        if not match or continuation != '      Output information may be incomplete.':
+            return False
+        mount = Path(match.group(1) or match.group(2))
+        if target == mount or mount in target.parents or target in mount.parents:
+            return False
+    return True
+
+
 def check_idle(path):
     result = run(['lsof', '-nP', '+D', str(path)])
     require(not result.stdout, 'worktree has open files or is in use')
-    require(result.returncode == 1 and not result.stderr, 'could not verify worktree activity with lsof')
+    require(result.returncode in (0, 1) and only_unrelated_docker_warnings(result.stderr, path),
+            'could not verify worktree activity with lsof')
 
 
 def check_artifacts(target, approved):

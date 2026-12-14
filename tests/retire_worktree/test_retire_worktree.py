@@ -9,6 +9,13 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 CLEANUP = ROOT / 'plugins/core/skills/closeout/scripts/retire_worktree.py'
+DOCKER_LSOF_WARNINGS = (
+    "lsof: WARNING: can't stat() overlay file system "
+    '/var/lib/docker/rootfs/overlayfs/40e8a16419b099e15cbce69facd2eeaf28aeb189a300e91828408a822aaacc66\n'
+    '      Output information may be incomplete.\n'
+    "lsof: WARNING: can't stat() nsfs file system /run/docker/netns/default\n"
+    '      Output information may be incomplete.\n'
+)
 
 
 class WorktreeCleanup(unittest.TestCase):
@@ -59,6 +66,41 @@ class WorktreeCleanup(unittest.TestCase):
         self.assertTrue(self.task.is_dir())
         self.assertEqual(self.git('rev-parse', 'agent/task').strip(), self.tip)
         self.assertEqual((self.task / '.build/object').read_bytes(), b'task-owned fixture cache')
+
+    def stub_lsof(self, diagnostics, exit_code):
+        shim = self.repo.parent / 'lsof'
+        shim.write_text(f'''#!{sys.executable}
+import sys
+from pathlib import Path
+assert sys.argv[1:4] == ['-nP', '+D', sys.argv[-1]]
+sys.stderr.write({diagnostics!r})
+sys.exit(0 if Path(sys.argv[-1]).name == 'checkout' and {exit_code} == 1 else {exit_code})
+''')
+        shim.chmod(0o700)
+        self.env['PATH'] = str(shim.parent) + os.pathsep + self.env['PATH']
+
+    def test_recorded_docker_mount_warnings_allow_an_idle_checkout(self):
+        self.advertise()
+        self.stub_lsof(DOCKER_LSOF_WARNINGS, 1)
+        result = self.cleanup()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.task.exists())
+
+    def test_unrecognized_diagnostics_and_bad_exit_codes_preserve_checkout(self):
+        self.advertise()
+        cases = (
+            (DOCKER_LSOF_WARNINGS + 'lsof: unexpected diagnostic\n', 1),
+            ('      Output information may be incomplete.\n', 1),
+            (f"lsof: WARNING: can't stat() overlay file system {self.task}\n"
+             '      Output information may be incomplete.\n', 1),
+            (DOCKER_LSOF_WARNINGS, 2),
+        )
+        for diagnostics, exit_code in cases:
+            with self.subTest(diagnostics=diagnostics, exit_code=exit_code):
+                self.stub_lsof(diagnostics, exit_code)
+                self.assertIn('could not verify worktree activity with lsof', self.cleanup().stderr)
+                self.assert_preserved()
+                self.assertFalse(self.quarantine.exists())
 
     def test_published_worktree_and_cache_retired_without_changing_remote(self):
         self.advertise()
@@ -160,8 +202,11 @@ os.execv({actual_git!r}, [{actual_git!r}, *args])
         (self.task / '.other-cache/unknown').touch()
         self.assertIn('ignored paths', self.cleanup().stderr)
         shutil.rmtree(self.task / '.other-cache')
-        with subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], cwd=self.task) as process:
+        holder = 'import sys, time\nwith open(sys.argv[1], "rb"):\n print("ready", flush=True)\n time.sleep(30)\n'
+        with subprocess.Popen([sys.executable, '-c', holder, str(self.task / '.build/object')],
+                              cwd=self.repo, stdout=subprocess.PIPE, text=True) as process:
             try:
+                self.assertEqual(process.stdout.readline().strip(), 'ready')
                 self.assertIn('open files', self.cleanup().stderr)
             finally:
                 process.terminate()
