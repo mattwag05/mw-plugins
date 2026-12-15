@@ -13,7 +13,7 @@ For read-only work, report proposed changes. For cleanup, consolidation, or unfi
 2. Verify. Run the project's `verify`; if none exists, run its documented test, lint or build and say `verify` is missing. Keep the output. A failure is an open gate: do not call the work complete, and do not commit it as finished.
 3. Docs. For each behavior you changed, find the doc that owns it: `grep -rl "<command or name>" --include='*.md' .`. Edit that doc so it matches the new behavior. Do not create a new doc when one exists. If none owns it, write `skip: no doc owns it` in the handoff.
 4. Issues. If `.beads/` exists: `bd close <id>` for finished work, `bd create` for out-of-scope findings. Otherwise use the tracker the project names. If there is none, list the leftovers under Open gates.
-5. Stage only reviewed paths, one by one: `git add -- <path> ...`. Never `git add -A`, `git add .`, or `git commit -a`. Then run `git diff --cached --stat` and confirm it lists only your paths.
+5. Before promising or staging a file, run `git check-ignore -v <path>`. Output means ignored: report it local-only, never `git add -f`. Stage only reviewed paths, one by one: `git add -- <path> ...`. Never `git add -A`, `git add .`, or `git commit -a`. Then run `git diff --cached --stat` and confirm it lists only your paths.
 6. Secret check on what is staged:
    `git diff --cached | grep -nEi '(api[_-]?key|secret|token|passw(or)?d)[[:space:]]*[=:]|BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}'`
    Any hit: unstage it and report it. In a public repo, also keep private infrastructure and personal details out. Never use `--no-verify`. A gitleaks hit on reviewed prose is likely a false positive: read `references/gitleaks.md` first.
