@@ -17,6 +17,12 @@ def run(*argv):
     return code, out.getvalue()
 
 
+def edit(path, text):
+    """Overwrite an installed file the way a determined user would: unlock it first."""
+    path.chmod(0o644)
+    path.write_text(text)
+
+
 def snapshot(root):
     return sorted((str(p.relative_to(root)), p.is_symlink()) for p in Path(root).rglob("*"))
 
@@ -223,7 +229,7 @@ class SyncSkillsTest(unittest.TestCase):
         with mock.patch.object(sync_skills.time, "strftime", return_value="20990101-000000"):
             self.assertEqual(run(*args, "--apply")[0], 0)
             (self.home / ".hermes/profiles/theo/SOUL.md").write_text("I am Theo, edited.\n")
-            (self.home / ".agents/skills/grill/SKILL.md").write_text("edited\n")
+            edit(self.home / ".agents/skills/grill/SKILL.md", "edited\n")
             self.assertEqual(run(*args, "--apply")[0], 0)
         souls = sorted(p.read_text() for p in (self.home / "backups").rglob("SOUL.md"))
         self.assertIn("I am Theo.\n", souls, "the first backup of SOUL.md must survive the second apply")
@@ -237,11 +243,34 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertEqual((self.home / ".agents/skills/triage/SKILL.md").read_text(), "pinned triage\n")
         self.assertEqual(run("check", *self.args)[0], 0)
 
+    def test_installed_skills_are_read_only_and_sync_can_still_replace_them(self):
+        run(*self.args, "--apply")
+        canon = self.home / ".agents/skills"
+        via_link = self.home / ".hermes/skills/closeout"
+        with self.assertRaises(PermissionError):
+            (via_link / "SKILL.md").write_text("agent edit\n")
+        with self.assertRaises(PermissionError):  # Hermes writes a temp file beside the target, then renames it
+            (via_link / "references/.tmp_x").write_text("agent edit\n")
+        (canon / "my-own-skill").mkdir()  # the parent stays writable for skills that are not ours
+
+        # An install from before this change is writable and unchanged: the next apply locks it.
+        for p in (canon / "closeout", canon / "closeout/SKILL.md"):
+            p.chmod(p.stat().st_mode | 0o200)
+        self.assertIn(" 0 changes", run(*self.args, "--apply")[1])
+        self.assertFalse((canon / "closeout").stat().st_mode & 0o222)
+
+        edit(canon / "closeout/SKILL.md", "edited\n")
+        self.assertEqual(run(*self.args, "--apply")[0], 0)
+        self.assertEqual(run("check", *self.args)[0], 0)
+        backup = next((self.home / "backups").rglob("closeout/SKILL.md"))
+        self.assertEqual(backup.read_text(), "edited\n")
+        self.assertTrue(backup.parent.stat().st_mode & 0o200, "a backup must stay easy to edit and delete")
+
     def test_check_detects_edits_and_broken_links(self):
         self.assertEqual(run("check", *self.args)[0], 1)  # never synced
         run(*self.args, "--apply")
         skill = self.home / ".agents/skills/grill/SKILL.md"
-        skill.write_text(skill.read_text() + "local edit\n")
+        edit(skill, skill.read_text() + "local edit\n")
         code, out = run("check", *self.args)
         self.assertEqual(code, 1)
         self.assertIn("grill: edited since sync", out)

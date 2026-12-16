@@ -11,6 +11,8 @@ Runtime links, for each runtime directory that exists on this host:
 With --blocks, the agent-core block goes into CLAUDE.md, Pi and Codex AGENTS.md, and the end of
 each Hermes profile's existing SOUL.md.
 Content comes from `git archive <ref>`, so uncommitted edits are never installed.
+Installed skills are read-only, folders included, so an agent cannot edit the shared copy by
+accident; edit the source here and sync. --apply unlocks what it replaces.
 Anything replaced is moved to <home>/backups/<timestamp>-core-skill-sync/. A directory
 holding nested skills (a category), or a runtime that already has a skill with the same
 name, is never touched: it is reported as a conflict (two same-named skills hide each other).
@@ -167,6 +169,14 @@ def is_single_skill(path):
     return not any(p.name in ("SKILL.md", "DESCRIPTION.md") and p.parent != path for p in path.rglob("*"))
 
 
+def set_writable(skill, on):
+    """Folders too: a tool that writes a temp file and renames it over the target ignores the file's own mode."""
+    for p in [skill, *skill.rglob("*")]:
+        if not p.is_symlink():
+            mode = p.stat().st_mode
+            p.chmod(mode | 0o200 if on else mode & ~0o222)
+
+
 def new_backup_dir(home, label):
     """A backup dir no earlier run used: two applies in one second must not merge (and overwrite) backups."""
     base = home / "backups" / f"{time.strftime('%Y%m%d-%H%M%S')}-{label}"
@@ -183,6 +193,8 @@ def apply(home, commit, ref, skills, actions, keep_retired=False):
         if path.is_symlink() or path.exists():
             rel = path.relative_to(home)
             (backup / rel).parent.mkdir(parents=True, exist_ok=True)
+            if path.is_dir() and not path.is_symlink():
+                set_writable(path, True)  # a read-only folder cannot be moved, and backups stay editable
             os.rename(path, backup / rel)
     for kind, name, src, dest in actions:
         if kind == "conflict":
@@ -200,6 +212,9 @@ def apply(home, commit, ref, skills, actions, keep_retired=False):
         else:
             os.symlink(src, dest)
     canon = home / ".agents/skills"
+    for name in skills:
+        if (canon / name).is_dir() and is_single_skill(canon / name):  # not a conflict that was kept as-is
+            set_writable(canon / name, False)
     manifest = {
         "ref": ref, "commit": commit, "synced_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "skills": {n: tree_hash(canon / n) for n in skills},
