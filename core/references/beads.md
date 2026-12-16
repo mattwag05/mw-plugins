@@ -2,7 +2,15 @@
 
 Read this before any `bd sync`, `bd bootstrap`, `bd init`, or first publication of a project's issues. Everyday use (`bd ready`, `--claim`, `close`, `create`) does not need it.
 
-Before operating, check two things: the installed version's `--help`, and the project's current rollout record. Stable Beads 1.3.1 embeds Dolt 2.2.0, and a standalone Dolt on PATH handles Git-protocol transport. Qualifying a newer transport CLI does not qualify a SQL server, and it does not authorize a live migration.
+Before operating, check two things: the installed version's `--help`, and the project's current rollout record. A standalone Dolt on PATH handles Git-protocol transport. Qualifying a newer transport CLI does not qualify a SQL server, and it does not authorize a live migration.
+
+## Schema versions
+
+- `bd` and the database schema must match. `bd` 1.4.0 needs schema 74 and refuses to open schema 66, even to read. `bd` 1.3.x refuses schema 74.
+- Check the schema without `bd`: in `.beads/embeddeddolt/<name>`, run `dolt sql -q "select max(version) from schema_migrations"`.
+- Before upgrading `bd` on a host, list every tracker on that host and its schema. Upgrading `bd` locks out each one that is still on the old schema.
+- An upgrade is one-way and needs the human's approval. Migrate one replica, sync it, then fast-forward the others. Never migrate two replicas separately: their histories can fork.
+- Follow the rollout record for the steps and rollback copies.
 
 ## Where the data lives
 
