@@ -2,7 +2,7 @@
 
 Retired 2026-11-15 when the core skill set replaced them. They are kept for history and for ideas; nothing installs them.
 
-| Plugin | Where its ideas went (folded 2026-11-15, see `core/AGENTS.md` "Retired skill names") |
+| Plugin | Where its ideas went (folded 2026-11-15) |
 | --- | --- |
 | `autonomous-execution` | `core/AGENTS.md` Behavior (run a check yourself before asking; verify an approved action yourself) and `core/LOOP.md` Do (stop after 3 distinct approaches) and Verify (check what the human would check; no homework). Its command cookbooks were dropped. |
 | `ambition` | `grill`, section "Aim higher", with `grill/references/ambitious-version.md`. |
