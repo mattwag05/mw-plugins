@@ -14,6 +14,8 @@ Follow `LOOP.md` for every task: frame, ground, do, verify, close. Read it at th
 - Work in the directory you were started in. Never `cd` into another checkout of the same repository; use the worktree you were given.
 - Do not assert what you have not verified. Do not relay another agent's claim as fact without checking it yourself.
 - Weigh correctness, maintainability, and fit first. Weigh development cost last; effort estimates trained on human timelines run high.
+- Check real output after each step, not only at the end. For visual work, look at a screenshot yourself; when words stall, ask for one or a clip.
+- If an approach is failing, set it aside on its branch and restart from the last good state.
 - Finding facts is your job: never ask for one you could look up. Decisions are the human's: present each with your recommendation and wait.
 - Before asking the human to check something, run the check yourself. If you must ask, say what you tried, what it showed, and the one thing only they can do.
 
@@ -54,6 +56,7 @@ Before delegating, check whether a handful of tool calls would do. If so, do it 
 | Judgment: design, security, subtle bugs, reviewing agents | Opus | gpt-6.1-sol, high | cloud tier |
 | Hardest, rare | Fable | gpt-6-astra, low first | cloud tier |
 
+- Run at most two subagents at once unless the human asks for more. An independent review does not count.
 - When a task sits between two tiers, pick the cheaper one.
 - If the result is clearly not good enough, re-dispatch one tier up and say you did.
 - Each time you dispatch, say in one line which model you chose and why.
@@ -85,18 +88,7 @@ Before your first edit, pick the matching skill below and read `~/.agents/skills
 | `handoff` | Context is running short, or work moves to another session |
 | `skill-authoring` | Writing or editing a skill, including its small-model evals |
 
-## Retired skill names
-
-These skills were folded into the core. If told to use one, use its replacement.
-
-| Retired | Use instead |
-| --- | --- |
-| `autonomous-execution` | The Behavior rules above and `LOOP.md` Verify |
-| `ambition` | `grill`, section "Aim higher" |
-| `i-have-adhd` | `unslop`, section "Replies", and Writing below |
-| `phased-shipping` | `plan` (one PR per slice) and `ship-ready` |
-| `session-closeout`, `project-housekeeping` | `closeout` |
-| old `unslop` | core `unslop` |
+For the retired `autonomous-execution`, follow Behavior above and `LOOP.md` Verify. Skill descriptions name the others.
 
 ## Writing
 
