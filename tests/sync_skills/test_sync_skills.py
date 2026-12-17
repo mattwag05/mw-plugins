@@ -196,8 +196,11 @@ class SyncSkillsTest(unittest.TestCase):
         text = claude.read_text()
         self.assertTrue(text.startswith("# Global\n\n<!-- agent-core:start"))
         self.assertNotIn("old policy", text)
-        self.assertIn("host rule", text)
-        self.assertIn("~/.agents/core/LOOP.md", text)
+        self.assertIn("\n@~/AGENTS.md\n", text)
+        self.assertNotIn("host rule", text)
+        root = (h / "AGENTS.md").read_text()
+        self.assertIn("host rule", root)
+        self.assertIn("~/.agents/core/LOOP.md", root)
         self.assertTrue(text.rstrip().endswith("## Mine\nkeep me"))
         self.assertTrue((h / ".agents/core/LOOP.md").is_file())
         theo = soul
@@ -206,20 +209,24 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertFalse((h / ".hermes/profiles/theo/AGENTS.md").exists())
         run(*args, "--core-only", "theo", "--apply")
         self.assertNotIn("host rule", theo.read_text())
-        self.assertIn("host rule", claude.read_text())
+        self.assertIn("host rule", (h / "AGENTS.md").read_text())
         self.assertEqual(run("check", *self.args)[0], 0)
         args = (*args, "--core-only", "theo")
         self.assertIn("0 instruction files change", run(*args)[1])
         self.assertEqual(run("check", *self.args)[0], 0)
         claude.write_text(claude.read_text() + "\nmore of mine\n")  # outside the block: fine
         self.assertEqual(run("check", *self.args)[0], 0)
-        claude.write_text(claude.read_text().replace("host rule", "host rule, edited"))
+        root = h / "AGENTS.md"
+        root.write_text(root.read_text().replace("host rule", "host rule, edited"))
         code, out = run("check", *self.args)
         self.assertEqual(code, 1)
         self.assertIn("block edited since sync", out)
+        claude.write_text(claude.read_text().replace("@~/AGENTS.md", "@~/OTHER.md"))  # pointer is checked too
+        self.assertIn(f"{claude}: agent-core block edited", run("check", *self.args)[1])
         overlay.write_text("## Host\nnew rule\n")
         run(*args, "--apply")
-        self.assertIn("new rule", claude.read_text())
+        self.assertIn("new rule", root.read_text())
+        self.assertIn("@~/AGENTS.md", claude.read_text())
         self.assertIn("more of mine", claude.read_text())
 
     def test_two_applies_in_the_same_second_do_not_collide(self):

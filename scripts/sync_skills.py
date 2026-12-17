@@ -8,8 +8,8 @@ Canonical install: <home>/.agents/skills/<name> (Codex and Pi read this layout).
 Runtime links, for each runtime directory that exists on this host:
   <home>/.claude/skills, <home>/.pi/agent/skills, <home>/.hermes/skills,
   <home>/.hermes/profiles/<p>/skills (except "default", which Hermes never reads).
-With --blocks, the agent-core block goes into CLAUDE.md, Pi and Codex AGENTS.md, and the end of
-each Hermes profile's existing SOUL.md.
+With --blocks, the agent-core block goes into ~/AGENTS.md, Pi and Codex AGENTS.md, and the end of
+each Hermes profile's existing SOUL.md. ~/.claude/CLAUDE.md gets a pointer block that imports ~/AGENTS.md.
 Content comes from `git archive <ref>`, so uncommitted edits are never installed.
 Installed skills are read-only, folders included, so an agent cannot edit the shared copy by
 accident; edit the source here and sync. --apply unlocks what it replaces.
@@ -271,10 +271,12 @@ BLOCK_END = "<!-- agent-core:end -->"
 LEGACY = [("<!-- homelab-policy-20260910:start -->", "<!-- homelab-policy-20260910:end -->"),
           ("<!-- agentic-workflow-20260913:start -->", "<!-- agentic-workflow-20260913:end -->")]
 BLOCKS_MANIFEST = ".core-blocks.json"
+# AGENTS.md is the source; CLAUDE.md only imports it (Matt, 2026-12-17).
+POINTER_BLOCK = f"{BLOCK_START}\n\n@~/AGENTS.md\n\n{BLOCK_END}\n"
 
 
 def instruction_files(home):
-    files = [f for f in (home / ".claude/CLAUDE.md", home / ".pi/agent/AGENTS.md", home / ".codex/AGENTS.md")
+    files = [f for f in (home / "AGENTS.md", home / ".claude/CLAUDE.md", home / ".pi/agent/AGENTS.md", home / ".codex/AGENTS.md")
              if f.parent.is_dir()]
     # Hermes always loads only SOUL.md from a profile home (AGENTS.md is cwd project context). Never create a
     # SOUL.md: Hermes reseeds a missing one with its stock persona.
@@ -337,7 +339,9 @@ def sha(text):
 
 
 def variant_for(home, f, core_only):
-    """'core' for a Hermes profile listed in --core-only (no host overlay), else 'full'."""
+    """'pointer' for CLAUDE.md, 'core' for a Hermes profile in --core-only (no host overlay), else 'full'."""
+    if f == home / ".claude/CLAUDE.md":
+        return "pointer"
     profiles = home / ".hermes/profiles"
     return "core" if f.parent.parent == profiles and f.parent.name in core_only else "full"
 
@@ -426,7 +430,8 @@ def main(argv=None):
         if args.blocks:
             core_dir = export_core(commit, tmp)
             overlay = args.overlay.read_text() if args.overlay else ""
-            blocks = {"full": render_block(core_dir, overlay), "core": render_block(core_dir, "")}
+            blocks = {"full": render_block(core_dir, overlay), "core": render_block(core_dir, ""),
+                      "pointer": POINTER_BLOCK}
             core_only = {p.strip() for p in args.core_only.split(",") if p.strip()}
             bchanges = plan_blocks(home, blocks, core_only)
             print(f"agent-core block ({len(blocks['full'].split())} words; core-only {len(blocks['core'].split())}): "
