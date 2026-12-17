@@ -1,6 +1,7 @@
 import contextlib
 import io
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -25,6 +26,10 @@ def edit(path, text):
 
 def snapshot(root):
     return sorted((str(p.relative_to(root)), p.is_symlink()) for p in Path(root).rglob("*"))
+
+
+def tree_files(root):
+    return sorted((str(p.relative_to(root)), p.read_bytes()) for p in Path(root).rglob("*") if p.is_file())
 
 
 class SyncSkillsTest(unittest.TestCase):
@@ -54,14 +59,16 @@ class SyncSkillsTest(unittest.TestCase):
         canon = self.home / ".agents/skills"
         self.assertNotEqual((canon / "tdd/SKILL.md").read_text(), "old pocock tdd\n")
         self.assertFalse((canon / "debug/evals").exists(), "evals must not be installed")
-        for rdir in (".claude/skills", ".pi/agent/skills", ".hermes/skills", ".hermes/profiles/theo/skills"):
+        for rdir in (".claude/skills", ".pi/agent/skills"):
             link = self.home / rdir / "grill"
             self.assertTrue(link.is_symlink() and Path(os.readlink(link)) == canon / "grill", rdir)
+        for rdir in (".hermes/skills", ".hermes/profiles/theo/skills"):
+            self.assertTrue((self.home / rdir / "grill/SKILL.md").is_file(), rdir)
         self.assertFalse((self.home / ".hermes/profiles/default/skills").exists())
         backups = list((self.home / "backups").iterdir())
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / ".agents/skills/tdd/SKILL.md").read_text(), "old pocock tdd\n")
-        self.assertEqual((backups[0] / ".hermes/profiles/theo/skills/tdd/SKILL.md").read_text(), "theo copy\n")
+        self.assertEqual((self.home / ".hermes/profiles/theo/skills/tdd/SKILL.md").read_text(), "theo copy\n")
         code, out = run(*self.args)
         self.assertIn(" 0 changes", out)
         code, out = run("check", *self.args)
@@ -75,13 +82,11 @@ class SyncSkillsTest(unittest.TestCase):
         (cat / "grounded-citations/SKILL.md").write_text("nested\n")
         code, out = run(*self.args, "--apply")
         self.assertEqual(code, 0, out)
-        self.assertIn("conflict", out)
         self.assertFalse(cat.is_symlink())
         self.assertEqual((cat / "grounded-citations/SKILL.md").read_text(), "nested\n")
         self.assertTrue((self.home / ".pi/agent/skills/research").is_symlink())
         code, out = run("check", *self.args)
         self.assertEqual(code, 0, out)
-        self.assertIn("NOTE", out)
         self.assertIn(" 0 changes", run(*self.args)[1])
 
     def test_same_name_elsewhere_is_a_conflict_and_our_link_is_removed(self):
@@ -92,7 +97,8 @@ class SyncSkillsTest(unittest.TestCase):
         code, out = run(*self.args, "--apply")
         self.assertEqual(code, 0, out)
         self.assertFalse((theo / "plan").is_symlink(), "our same-named link must be removed")
-        self.assertTrue((theo / "tdd").is_symlink(), "a plain copy at the link path is still replaced")
+        self.assertFalse((theo / "tdd").is_symlink(), "Hermes owns a plain copy at the link path")
+        self.assertEqual((theo / "tdd/SKILL.md").read_text(), "theo copy\n")
         self.assertTrue((self.home / ".pi/agent/skills/plan").is_symlink())
         self.assertEqual(run("check", *self.args)[0], 0)
         self.assertIn(" 0 changes", run(*self.args)[1])
@@ -119,7 +125,7 @@ class SyncSkillsTest(unittest.TestCase):
         code, out = run(*self.args, "--apply")
         self.assertEqual(code, 0, out)
         link = iris / "research"
-        self.assertTrue(link.is_symlink() and Path(os.readlink(link)) == self.home / ".agents/skills/research")
+        self.assertTrue((link / "SKILL.md").is_file() and not link.is_symlink())
         self.assertTrue((iris / "arxiv/SKILL.md").is_file())
         self.assertIn(" 0 changes", run(*self.args)[1])
         code, out = run("check", *self.args)
@@ -134,32 +140,22 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertTrue((theo / "SKILL.md").is_file())
         self.assertFalse((self.home / ".hermes/profiles/theo/skills/plan").exists())
 
-    def test_replace_conflicts_backs_up_and_removes_only_the_colliding_skill(self):
+    def test_replace_conflicts_never_touches_hermes_but_still_displaces_elsewhere(self):
         talia, _, theo = self._talia_and_iris()
-        code, out = run(*self.args, "--replace-conflicts")  # dry run says what it will do
-        self.assertEqual(code, 0, out)
-        self.assertIn(f"displace    {talia / 'SKILL.md'}", out)
-        self.assertIn(f"displace    {theo}", out)
-        self.assertTrue((theo / "SKILL.md").is_file(), "dry run must not remove")
+        claude = self.home / ".claude/skills/software-development/plan"
+        claude.mkdir(parents=True)
+        (claude / "SKILL.md").write_text("---\nname: plan\n---\nclaude plan\n")
+        kept = {d: tree_files(d) for d in (talia, theo)}
         code, out = run(*self.args, "--replace-conflicts", "--apply")
         self.assertEqual(code, 0, out)
-        canon = self.home / ".agents/skills"
-        self.assertFalse((talia / "SKILL.md").exists())
-        for kept in ("llm-wiki/SKILL.md", "DESCRIPTION.md"):
-            self.assertTrue((talia / kept).is_file(), kept)
-        self.assertTrue((talia / "references").is_dir())
-        link = talia / "research"
-        self.assertTrue(link.is_symlink() and Path(os.readlink(link)) == canon / "research")
-        self.assertFalse(theo.exists())
-        tplan = self.home / ".hermes/profiles/theo/skills/plan"
-        self.assertTrue(tplan.is_symlink() and Path(os.readlink(tplan)) == canon / "plan")
-        backup = next((self.home / "backups").iterdir())
-        self.assertIn("hermes research", (backup / ".hermes/skills/research/SKILL.md").read_text())
-        self.assertIn("theo plan", (backup / ".hermes/profiles/theo/skills/software-development/plan/SKILL.md").read_text())
+        self.assertEqual({d: tree_files(d) for d in kept}, kept, "Hermes skills stay byte-identical")
+        self.assertFalse([l for l in out.splitlines() if "displace" in l and ".hermes" in l], out)
+        for p, text in ((talia / "SKILL.md", "hermes research"), (theo / "SKILL.md", "theo plan")):
+            self.assertIn(text, p.read_text())
+        self.assertFalse(claude.exists(), "non-Hermes runtimes still displace")
+        self.assertTrue((self.home / ".claude/skills/plan").is_symlink())
+        self.assertEqual(run("check", *self.args)[0], 0)
         self.assertIn(" 0 changes", run(*self.args, "--replace-conflicts")[1])
-        code, out = run("check", *self.args)
-        self.assertEqual(code, 0, out)
-        self.assertIn("OK", out)
 
     def test_retired_names_are_moved_out_and_stay_out(self):
         h = self.home
@@ -167,16 +163,15 @@ class SyncSkillsTest(unittest.TestCase):
         (h / ".agents/skills/triage/SKILL.md").write_text("old triage\n")
         (h / ".pi/agent/skills/triage").symlink_to(h / ".agents/skills/triage")
         (h / ".hermes/profiles/theo/skills/triage").mkdir()
-        (h / ".hermes/profiles/theo/skills/triage/SKILL.md").write_text("theo triage\n")
+        (h / ".hermes/profiles/theo/skills/triage/SKILL.md").write_text("theo triage\n")  # Hermes owns it
         code, out = run(*self.args, "--apply")
         self.assertEqual(code, 0, out)
-        for p in (".agents/skills/triage", ".pi/agent/skills/triage", ".hermes/profiles/theo/skills/triage"):
+        for p in (".agents/skills/triage", ".pi/agent/skills/triage"):
             self.assertFalse((h / p).exists() or (h / p).is_symlink(), p)
-        backup = next((h / "backups").iterdir())
-        self.assertEqual((backup / ".hermes/profiles/theo/skills/triage/SKILL.md").read_text(), "theo triage\n")
+        self.assertEqual((h / ".hermes/profiles/theo/skills/triage/SKILL.md").read_text(), "theo triage\n")
         self.assertEqual(run("check", *self.args)[0], 0)
-        (h / ".hermes/skills/triage").mkdir()
-        (h / ".hermes/skills/triage/SKILL.md").write_text("back again\n")
+        (h / ".pi/agent/skills/triage").mkdir()
+        (h / ".pi/agent/skills/triage/SKILL.md").write_text("back again\n")
         code, out = run("check", *self.args)
         self.assertEqual(code, 1)
         self.assertIn("retired skill is back", out)
@@ -200,9 +195,9 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertNotIn("host rule", text)
         root = (h / "AGENTS.md").read_text()
         self.assertIn("host rule", root)
-        self.assertIn("~/.agents/core/LOOP.md", root)
+        self.assertIn("~/.agents/core/references/tiers.md", root)
         self.assertTrue(text.rstrip().endswith("## Mine\nkeep me"))
-        self.assertTrue((h / ".agents/core/LOOP.md").is_file())
+        self.assertTrue((h / ".agents/core/references/tiers.md").is_file())
         theo = soul
         self.assertTrue(theo.read_text().startswith("I am Theo.\n\n<!-- agent-core:start"))
         self.assertFalse((h / ".hermes/profiles/sage/SOUL.md").exists())
@@ -253,7 +248,7 @@ class SyncSkillsTest(unittest.TestCase):
     def test_installed_skills_are_read_only_and_sync_can_still_replace_them(self):
         run(*self.args, "--apply")
         canon = self.home / ".agents/skills"
-        via_link = self.home / ".hermes/skills/closeout"
+        via_link = self.home / ".claude/skills/closeout"
         with self.assertRaises(PermissionError):
             (via_link / "SKILL.md").write_text("agent edit\n")
         with self.assertRaises(PermissionError):  # Hermes writes a temp file beside the target, then renames it
@@ -272,6 +267,43 @@ class SyncSkillsTest(unittest.TestCase):
         backup = next((self.home / "backups").rglob("closeout/SKILL.md"))
         self.assertEqual(backup.read_text(), "edited\n")
         self.assertTrue(backup.parent.stat().st_mode & 0o200, "a backup must stay easy to edit and delete")
+
+    def test_seed_writes_a_writable_real_copy_into_an_empty_hermes_dir(self):
+        run(*self.args, "--apply")
+        canon = self.home / ".agents/skills"
+        seeded = self.home / ".hermes/skills/closeout"
+        self.assertTrue(seeded.is_dir() and not seeded.is_symlink())
+        self.assertEqual(tree_files(seeded), tree_files(canon / "closeout"))
+        self.assertTrue(all(p.stat().st_mode & 0o200 for p in [seeded, *seeded.rglob("*")]), "files and folders writable")
+        (seeded / "SKILL.md").write_text("hermes edit\n")
+        (seeded / "references/.tmp_x").write_text("temp beside target\n")
+        self.assertTrue((self.home / ".claude/skills/closeout").is_symlink(), "non-Hermes runtimes stay symlinked")
+
+    def test_an_own_symlink_in_hermes_becomes_a_writable_copy(self):
+        canon = self.home / ".agents/skills"
+        run(*self.args, "--apply")
+        link = self.home / ".hermes/skills/grill"
+        shutil.rmtree(link)
+        link.symlink_to(canon / "grill")  # what earlier syncs left behind
+        code, out = run(*self.args, "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(link.is_dir() and not link.is_symlink())
+        self.assertTrue((link / "SKILL.md").stat().st_mode & 0o200)
+        self.assertTrue((canon / "grill/SKILL.md").stat().st_mode & 0o200 == 0, "canonical copy stays read-only")
+
+    def test_edited_or_deleted_seed_is_not_drift_and_resync_plans_nothing_for_hermes(self):
+        run(*self.args, "--apply")
+        seeded = self.home / ".hermes/skills/grill/SKILL.md"
+        seeded.write_text("hermes upgraded this\n")
+        shutil.rmtree(self.home / ".hermes/profiles/theo/skills/plan")
+        for out in (run("check", *self.args)[1], run(*self.args, "--replace-conflicts")[1]):
+            self.assertNotIn(".hermes/skills/grill", out)
+        self.assertEqual(run("check", *self.args)[0], 0)
+        self.assertEqual(seeded.read_text(), "hermes upgraded this\n")
+        run(*self.args, "--apply")
+        self.assertFalse((self.home / ".hermes/profiles/theo/skills/plan").exists(), "a copy Hermes deleted is not written again")
+        code, out = run(*self.args)
+        self.assertEqual([l for l in out.splitlines() if "/.hermes/" in l], [], out)
 
     def test_check_detects_edits_and_broken_links(self):
         self.assertEqual(run("check", *self.args)[0], 1)  # never synced

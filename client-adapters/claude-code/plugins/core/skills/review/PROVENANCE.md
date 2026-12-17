@@ -7,3 +7,5 @@
 
 Adapted for small models: no parallel subagents or cross-model reviewers (a single agent re-reads intent and diff from files instead of memory); the ledger is a fixed six-column table; smell list cut to a few concrete checks; no repo-specific vocabulary or PR tooling.
 - Own pilot finding (mw-plugins-private phase 7 pilot findings, finding 5, 2026-11-15): check claims about an outside API against the vendor's docs; unverifiable claims become a `consider` row.
+- t3dotgg/tstack @ b4260d8, skills/sol-loop/SKILL.md, MIT: fixed reviewer reply format (VERDICT line, then severity-tagged file:line findings) and the growth tripwire on `git diff --shortstat`.
+Adapted (2026-12-17): severities map onto the existing buckets (blocker and should to act on, nit to noted); the tripwire stops on any growth.

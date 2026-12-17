@@ -11,3 +11,4 @@
 Adapted for small models: dropped GitHub, bot names, cross-model review and autonomous merge; the agent never pushes or merges. Mechanical checks moved into `scripts/ready_check.sh`; the verdict has a fixed first-line format; steps are numbered with an observable Done-when list.
 
 Eval `all-good` now has two outgoing commits and checks that `SHIP.md` lists both hashes.
+- 2026-12-17: rewritten for the new gates in core/AGENTS.md (push and merge on its own after `./verify` passes for the exact head; ask first otherwise). Its SHIP.md gained Head, Verify and Decision lines.

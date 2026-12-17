@@ -7,6 +7,10 @@ mkdir .stash; mv * .stash/ 2>/dev/null || true
 mv .stash/README.md . 2>/dev/null || true
 echo "# calc" > README.md
 git add README.md; git commit -qm "base"
+git init -q --bare .git/canonical.git
+git remote add origin .git/canonical.git
+git push -q origin main
+git fetch -q origin
 git checkout -q -b feature
 echo "Usage: import calc; calc.add(1, 2)" >> README.md
 git commit -qam "docs: usage note"

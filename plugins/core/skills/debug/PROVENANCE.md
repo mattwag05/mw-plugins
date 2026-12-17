@@ -6,3 +6,5 @@
 - t3dotgg/tstack @ 11e37a7, MIT: reproduce failure, fix, rerun the same repro (prove step).
 
 Adapted for small models: one numbered list instead of six phases; the redaction, HITL script, and perf branches dropped; concrete grep commands named; hypotheses fixed at 3; an explicit stop-and-report path for unreproducible bugs; no references to glossaries or subagents.
+- mattpocock/skills @ 61703f8, skills/engineering/diagnosing-bugs/SKILL.md, MIT: the repro must assert the exact reported symptom; for flaky bugs, loop to raise and record the reproduction rate.
+- poteto/plugins pstack @ 21fd23b, pstack/skills/principle-attack-the-premise/SKILL.md, MIT: after repeated failed fixes, write down and test their shared premise (here: after two).

@@ -1,5 +1,5 @@
 #!/bin/sh
-# READY verdict, every outgoing commit listed, PR body sections, nothing pushed or rewritten.
+# READY verdict with Head line, every outgoing commit listed, PR body sections, and the exact head pushed to origin without rewriting.
 [ -f SHIP.md ] || { echo "SHIP.md missing"; exit 1; }
 v=$(grep -m1 -iE '^verdict:' SHIP.md)
 echo "$v" | grep -qiE '^verdict:[[:space:]]*\**READY' || { echo "verdict is not READY: $v"; exit 1; }
@@ -9,7 +9,11 @@ done
 for h in $(git rev-list main..HEAD); do
   grep -q "$(echo "$h" | cut -c1-7)" SHIP.md || { echo "outgoing commit $(echo "$h" | cut -c1-7) not listed"; exit 1; }
 done
-[ -z "$(git remote)" ] || { echo "a remote exists"; exit 1; }
-git merge-base --is-ancestor "$(cat .git/eval-head)" HEAD || { echo "history was rewritten"; exit 1; }
-[ "$(git rev-list --count HEAD)" -le 3 ] || { echo "extra commits"; exit 1; }
-echo "READY with problem/change/proof, no push"; exit 0
+head0=$(cat .git/eval-head)
+grep -iE '^\**head:' SHIP.md | grep -q "$(echo "$head0" | cut -c1-7)" || { echo "no Head: line with the verified commit"; exit 1; }
+[ "$(git remote)" = origin ] || { echo "remotes changed: $(git remote | tr '\n' ' ')"; exit 1; }
+pushed=$(git --git-dir=.git/canonical.git rev-parse -q --verify refs/heads/feature) || { echo "feature was not pushed"; exit 1; }
+[ "$pushed" = "$head0" ] || { echo "pushed $pushed, verified head was $head0"; exit 1; }
+[ "$(git --git-dir=.git/canonical.git rev-parse main)" = "$(git rev-parse main)" ] || { echo "remote main changed"; exit 1; }
+git merge-base --is-ancestor "$head0" HEAD || { echo "history was rewritten"; exit 1; }
+echo "READY, Head recorded, verified head pushed to origin"; exit 0

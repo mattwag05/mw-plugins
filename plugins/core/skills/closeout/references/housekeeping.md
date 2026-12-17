@@ -1,6 +1,6 @@
 # Housekeeping, records, and memory
 
-Read this when closeout includes cleanup, consolidation, memory updates, or unfinished Git work. It keeps the rules of the retired `session-closeout` and `project-housekeeping` skills. Nothing here allows a push, deploy, restart, or config change.
+Read this when closeout includes cleanup, consolidation, memory updates, or unfinished Git work. Push and merge follow `../../ship-ready/SKILL.md`. Nothing here allows a deploy, restart, or config change.
 
 ## Scope
 

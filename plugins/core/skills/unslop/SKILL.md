@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: "Make prose read like a careful human wrote it by removing AI tells, and shape replies so the reader can act. Use when writing or editing any prose a person will read: replies, docs, commit messages, emails, READMEs. Covers the retired unslop and i-have-adhd skills."
+description: "Make prose read like a careful human wrote it by removing AI tells, and shape replies so the reader can act. Use when writing or editing any prose a person will read: replies, docs, commit messages, emails, READMEs."
 ---
 
 # Unslop

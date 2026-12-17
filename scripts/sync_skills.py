@@ -5,19 +5,20 @@
   sync_skills.py check [--ref REF]        drift check: exit 0 clean, 1 drift
 
 Canonical install: <home>/.agents/skills/<name> (Codex and Pi read this layout).
-Runtime links, for each runtime directory that exists on this host:
-  <home>/.claude/skills, <home>/.pi/agent/skills, <home>/.hermes/skills,
-  <home>/.hermes/profiles/<p>/skills (except "default", which Hermes never reads).
+Runtime links, for each runtime directory that exists on this host: <home>/.claude/skills, <home>/.pi/agent/skills.
+Hermes manages its own skills (<home>/.hermes/skills, <home>/.hermes/profiles/<p>/skills, except "default"):
+a core skill is copied in once as a writable directory (an old core symlink becomes that copy). After that the
+sync never touches it, and neither retire, --replace-conflicts nor check looks at Hermes skill dirs.
 With --blocks, the agent-core block goes into ~/AGENTS.md, Pi and Codex AGENTS.md, and the end of
 each Hermes profile's existing SOUL.md. ~/.claude/CLAUDE.md gets a pointer block that imports ~/AGENTS.md.
 Content comes from `git archive <ref>`, so uncommitted edits are never installed.
 Installed skills are read-only, folders included, so an agent cannot edit the shared copy by
 accident; edit the source here and sync. --apply unlocks what it replaces.
 Anything replaced is moved to <home>/backups/<timestamp>-core-skill-sync/. A directory
-holding nested skills (a category), or a runtime that already has a skill with the same
+holding nested skills (a category), or a non-Hermes runtime that already has a skill with the same
 name, is never touched: it is reported as a conflict (two same-named skills hide each other).
 A category with no skill of its own gets the core link inside it. With --replace-conflicts, a
-same-named skill elsewhere is backed up and removed (its siblings stay) and the core skill linked.
+same-named skill elsewhere in a non-Hermes runtime is backed up and removed (its siblings stay) and the core skill linked.
 """
 import argparse
 import hashlib
@@ -77,11 +78,16 @@ def tree_hash(path):
 
 
 def runtime_dirs(home):
-    dirs = [home / ".claude/skills", home / ".pi/agent/skills", home / ".hermes/skills"]
+    """Non-Hermes runtimes, kept in sync by symlink. A runtime is present if its parent exists."""
+    return [d for d in (home / ".claude/skills", home / ".pi/agent/skills") if d.parent.is_dir()]
+
+
+def hermes_dirs(home):
+    """Hermes skill dirs: seeded once, then owned by Hermes."""
+    dirs = [home / ".hermes/skills"]
     profiles = home / ".hermes/profiles"
     if profiles.is_dir():
         dirs += [p / "skills" for p in sorted(profiles.iterdir()) if p.is_dir() and p.name != "default"]
-    # A runtime is present if its parent exists; create its skills dir if missing.
     return [d for d in dirs if d.parent.is_dir()]
 
 
@@ -141,7 +147,28 @@ def plan(home, skills, keep_retired=False, replace_conflicts=False):
             else:
                 kind = "conflict"  # a category or composite skill (for example Hermes research/): never replace
             actions.append((kind, name, target, link))
+    seeded = set(read_manifest(canon).get("seeded", []))
+    for rdir in hermes_dirs(home):
+        taken = names_in(rdir)
+        for name, src in skills.items():
+            link = link_path(rdir, name)
+            if link.is_symlink() and Path(os.readlink(link)) == canon / name:
+                # An earlier sync's link; with a same-named skill elsewhere, a copy would hide it.
+                actions.append(("unlink" if taken.get(name) else "seed", name, src, link))
+            elif not link.is_symlink() and not link.exists() and not taken.get(name) and str(link) not in seeded:
+                actions.append(("seed", name, src, link))  # written once: a copy Hermes later deletes stays deleted
+        for name in sorted(retired - set(skills)):
+            link = link_path(rdir, name)
+            if link.is_symlink() and Path(os.readlink(link)) == canon / name:
+                actions.append(("unlink", name, None, link))  # our link to a retired skill would dangle
     return actions
+
+
+def read_manifest(canon):
+    try:
+        return json.loads((canon / MANIFEST).read_text())
+    except (OSError, ValueError):
+        return {}
 
 
 def names_in(rdir):
@@ -206,6 +233,12 @@ def apply(home, commit, ref, skills, actions, keep_retired=False):
             stash(dest)
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
+        if kind == "seed":
+            if dest.is_symlink():
+                dest.unlink()  # our own symlink; nothing to back up
+            shutil.copytree(src, dest, symlinks=False)
+            set_writable(dest, True)  # the export keeps the repo's modes; Hermes must be able to edit its copy
+            continue
         stash(dest)
         if kind in ("install", "update"):
             shutil.copytree(src, dest, symlinks=False)
@@ -222,6 +255,7 @@ def apply(home, commit, ref, skills, actions, keep_retired=False):
                   if link_path(d, n).is_symlink() and Path(os.readlink(link_path(d, n))) == canon / n],
         "conflicts": [str(dest) for kind, _, _, dest in actions if kind in ("conflict", "unlink")],
         "retired": [] if keep_retired else sorted(retired),
+        "seeded": sorted(set(read_manifest(canon).get("seeded", [])) | {str(d) for k, _, _, d in actions if k == "seed"}),
     }
     (canon / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
     return backup if backup.exists() else None
@@ -294,7 +328,7 @@ def export_core(commit, dest):
 
 def render_block(core_dir, overlay):
     body = (core_dir / "AGENTS.md").read_text().strip()
-    body = body.replace("`LOOP.md`", "`~/.agents/core/LOOP.md`").replace("`references/", "`~/.agents/core/references/")
+    body = body.replace("`references/", "`~/.agents/core/references/")
     parts = [BLOCK_START, body] + ([overlay.strip()] if overlay.strip() else []) + [BLOCK_END]
     return "\n\n".join(parts) + "\n"
 
@@ -412,7 +446,7 @@ def main(argv=None):
     ap.add_argument("--keep-retired", action="store_true",
                     help="leave retired skill names in place (a host whose tooling still pins them)")
     ap.add_argument("--replace-conflicts", action="store_true",
-                    help="back up and remove a same-named skill elsewhere in a runtime (siblings stay), then link the core skill")
+                    help="back up and remove a same-named skill elsewhere in a non-Hermes runtime (siblings stay), then link the core skill")
     ap.add_argument("--home", type=Path, default=Path.home(), help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     home = args.home.resolve()
@@ -425,7 +459,7 @@ def main(argv=None):
         print(f"core skills at {args.ref} = {commit[:10]}: {len(skills)} skills, {changes} changes, "
               f"{len(actions) - changes} conflicts kept as-is")
         for kind, name, src, dest in actions:
-            print(f"  {kind:<11} {dest}" + (f" -> {src}" if kind not in ("install", "update", "retire", "displace") else "")
+            print(f"  {kind:<11} {dest}" + (f" -> {src}" if kind not in ("install", "update", "retire", "displace", "seed") else "")
               + (" (backed up, then removed)" if kind == "displace" else ""))
         if args.blocks:
             core_dir = export_core(commit, tmp)

@@ -1,6 +1,6 @@
 # The verify convention
 
-Every repo exposes one command an agent runs to check its work: an executable `./verify` at the repo root. Skills and `LOOP.md` call it by that name, and `ship-ready` runs it automatically.
+Every repo exposes one command an agent runs to check its work: an executable `./verify` at the repo root. Skills and the loop in the agent core call it by that name, and `ship-ready` runs it automatically.
 
 ## Rules
 

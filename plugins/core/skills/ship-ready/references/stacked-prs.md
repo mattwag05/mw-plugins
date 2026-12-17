@@ -1,12 +1,12 @@
 # Stacked PRs
 
-Read this when work ships as several PRs that build on each other. It keeps the mechanics from the retired `phased-shipping` skill. Every push, PR, retarget, and merge below needs the human's own words naming it.
+Read this when work ships as several PRs that build on each other. Each push and merge below follows the gate in `../SKILL.md` step 5; a force push always needs the human's approval.
 
 ## Shape
 
 - One slice is one branch and one PR. Phase N's branch starts from phase N-1's branch.
 - Create the branch for the next slice before you write its first line: `git switch -c <next-branch>`. Work for slice N+1 never sits on slice N's branch.
-- Commit locally as you go. Push once per slice, after approval.
+- Commit locally as you go. Push once per slice, through `../SKILL.md`.
 
 ## Find the review host
 

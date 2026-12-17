@@ -9,7 +9,9 @@ A test is only worth having if you saw it fail first.
 
 ## Rules for expected values
 
-Expected values in a test must come from outside your own reasoning: the spec, a worked example in the task, real data, or the bug reproduction. Never compute the expected value with the code under test, and never copy it from your own implementation. If the task gives no example, ask the human for one or say the expected value is unconfirmed.
+Expected values in a test must come from outside your own reasoning: the spec, a worked example in the task, real data, or the bug reproduction. Never compute the expected value by running the code under test, and never copy it from your own implementation. If the task gives no example, ask the human for one or say the expected value is unconfirmed.
+
+For each test, write one comment line naming a wrong behavior it would reject (for example `# rejects: rounding down instead of to nearest`).
 
 ## New behavior
 
@@ -33,6 +35,4 @@ Expected values in a test must come from outside your own reasoning: the spec, a
 - Each test now passes, and the expected values trace to the spec, an example, real data, or recorded original output.
 - For a refactor: guardrail tests existed and passed on the original code, and still pass after.
 - `verify` (or the stated substitute) was run and its output shown.
-- No test file asserts a value that the implementation computed.
-
-Do not commit, push, or deploy without the human naming that action.
+- No test file asserts a value that the implementation computed, and each test names a wrong behavior it rejects.

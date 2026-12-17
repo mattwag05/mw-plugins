@@ -39,7 +39,7 @@ python3 scripts/build_claude_adapters.py --check
 
 | Plugin | Purpose |
 | --- | --- |
-| `core` | The 12 core skills for the shared agent loop (`core/LOOP.md`), sized and evaluated for small local models. |
+| `core` | The 11 core skills for the loop in the agent core (`core/AGENTS.md`), sized and evaluated for small local models. |
 | `anti-loop` | Stop agents from rerunning or rewording tool calls whose output they already have; includes an enforcing Pi extension. |
 | `apple-container` | Run Linux containers with Apple's `container` CLI and migrate Docker workflows. |
 | `calendar-organizer` | Extract schedules and produce structured events and ICS files. |
@@ -49,7 +49,7 @@ python3 scripts/build_claude_adapters.py --check
 | `testflight-triage` | Review TestFlight data and track actionable work. |
 | `xcode-mcp` | Build, test, fix, and manage Xcode projects through MCP. |
 
-Retired plugins (ambition, autonomous-execution, i-have-adhd, internet-skill-finder, phased-shipping, project-housekeeping, session-closeout, unslop) live in `archive/plugins/` for history only. Their rules are folded into the 12 core skills; `archive/README.md` says where each went.
+Retired plugins (ambition, autonomous-execution, i-have-adhd, internet-skill-finder, phased-shipping, project-housekeeping, session-closeout, unslop) live in `archive/plugins/` for history only. Their rules are folded into the 11 core skills and the agent core; `archive/README.md` says where each went.
 
 `pippin` also left this repo: as of pippin v2.2.0 it ships in the [pippin repo](https://github.com/mattwag05/pippin) as a `plugin/` folder with its own marketplace (`claude plugin marketplace add mattwag05/pippin`).
 
@@ -57,4 +57,4 @@ Versions and adapter source paths are recorded in `.claude-plugin/marketplace.js
 
 ## Attribution
 
-`core` adapts material from mattpocock/skills, poteto/plugins (pstack) and t3dotgg/tstack under the MIT License; notices are in [plugins/core/THIRD_PARTY_NOTICES.md](plugins/core/THIRD_PARTY_NOTICES.md), and each skill's `PROVENANCE.md` names its sources. Archived plugins keep their own license files under `archive/plugins/`.
+`core` adapts material from mattpocock/skills, poteto/plugins (pstack), t3dotgg/tstack, garrytan/gstack and kunchenguid/no-mistakes under the MIT License; notices are in [plugins/core/THIRD_PARTY_NOTICES.md](plugins/core/THIRD_PARTY_NOTICES.md), and each skill's `PROVENANCE.md` names its sources. Archived plugins keep their own license files under `archive/plugins/`.

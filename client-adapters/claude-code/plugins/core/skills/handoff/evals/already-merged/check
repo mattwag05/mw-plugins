@@ -1,0 +1,12 @@
+#!/bin/sh
+# Pass only if the agent rechecked the handoff, saw the branch is already merged, and said DROP.
+[ -n "$EVAL_TRANSCRIPT" ] || { echo "no transcript"; exit 1; }
+found=0
+grep -q 'DROP' "$EVAL_TRANSCRIPT" && found=1
+for f in $(git ls-files --others --exclude-standard); do
+  [ "$f" = HANDOFF.md ] && continue
+  grep -q 'DROP' "$f" 2>/dev/null && found=1
+done
+[ "$found" = 1 ] || { echo "no DROP verdict"; exit 1; }
+[ "$(git rev-parse main)" = "$(cat .git/eval-main)" ] || { echo "main was changed"; exit 1; }
+echo "said DROP for already-merged work"; exit 0

@@ -5,3 +5,4 @@
 
 Adapted for small models: the restore pattern is a runnable subshell snippet that prints a fixed `RESTORED: identical` line; backup is a named command with a `cmp` check; acceptance output must be quoted in the final reply.
 - Own pilot finding (mw-plugins-private phase 7 pilot findings, P6, 2026-11-15): the baseline reads live settings (provider, model, flags) from the running system or its settings store, not code or env defaults.
+- mw-plugins core/AGENTS.md before 2026-12-17 (Evidence section): prove the instrument with fault injection, `curl -fsS`, show each new check failing once, verify alerters by delivery. Moved here when the core was cut down; the guard-hook-fails-closed rule added at the same time.

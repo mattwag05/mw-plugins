@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Turn a goal into a plan sized to the work: a short PLAN.md for one session, or a SPEC.md plus ordered, independently checkable issues for multi-session work. Use when starting work bigger than a small fix, or when asked to plan, spec, or break down a task. Covers the retired phased-shipping."
+description: "Turn a goal into a plan sized to the work: a short PLAN.md for one session, or a SPEC.md plus ordered, independently checkable issues for multi-session work. Use when starting work bigger than a small fix, or when asked to plan, spec, or break down a task."
 ---
 
 # Plan
@@ -11,7 +11,7 @@ A **slice** is one piece of work that ends in something you can check by running
 
 ## Steps
 
-1. Read the request and the files it touches (`ls`, `cat`, `grep`). State the goal in one sentence and the done-check for the whole task. Only if you cannot state the goal itself, read `../grill/SKILL.md` and follow it first. Open choices (stack, schema, naming) do not block the plan: write each as `assumed: <choice>` in the plan, then list them when you ask for approval. Check the request's premise against the code: if part of it already exists, plan only the real gap and write `exists: <what, where>` in the plan.
+1. Read the request and the files it touches (`ls`, `cat`, `grep`). State the goal in one sentence and the done-check for the whole task. Only if you cannot state the goal itself, ask numbered questions, each with your recommended answer, and wait (the loop in the agent core, step 1). Open choices (stack, schema, naming) do not block the plan: write each as `assumed: <choice>` in the plan, then list them when you ask for approval. Check the request's premise against the code: if part of it already exists, plan only the real gap and write `exists: <what, where>` in the plan.
 2. Size the work. One session means a single sitting with fewer than about 6 steps. Anything larger is multi-session.
 3. One session: write `PLAN.md` with these headings, in order:
    - `## Goal`
@@ -45,7 +45,7 @@ A **slice** is one piece of work that ends in something you can check by running
 
 - No speculative slices. Each one serves the stated goal.
 - Wide mechanical changes (a rename across many files): add the new form beside the old, move callers in batches, remove the old form last, each as its own slice.
-- Never push, open a pull request, or deploy as part of a plan unless the human names that action.
+- Push or merge only through `../ship-ready/SKILL.md`. A deploy needs the human's own words naming it.
 
 ## Done when
 

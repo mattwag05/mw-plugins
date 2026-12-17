@@ -56,8 +56,12 @@ check "core skill lint" lint_core_skills
 check "lint_skill copies in sync" lint_skill_copies
 check "eval change.diff applies" eval_diffs_apply
 check "no em dashes in core" no_em_dashes
+check "check tests" python3 -m unittest discover -s tests/checks
+check "refs resolve" python3 scripts/check_refs.py
 need gitleaks "secret scan" && check "secret scan" gitleaks dir --no-banner --redact .
 
+# Called directly, not via check(): warnings must show even though the budget never fails.
+python3 scripts/check_budget.py
 echo "verify: $fails failed, $skips skipped"
 [ "$fails" -gt 0 ] && exit 1
 [ "$skips" -gt 0 ] && exit 2
