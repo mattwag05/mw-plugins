@@ -379,10 +379,10 @@ def variant_for(home, f, core_only):
     """'pointer' for CLAUDE.md, 'hermes-core' for a Hermes profile in --core-only (no host overlay), 'hermes-full' for other SOUL.md files, else 'full'."""
     if f == home / ".claude/CLAUDE.md":
         return "pointer"
-    profiles = home / ".hermes/profiles"
     if f.name != "SOUL.md":
         return "full"
-    return "hermes-core" if f.parent.parent == profiles and f.parent.name in core_only else "hermes-full"
+    name = "default" if f.parent == home / ".hermes" else f.parent.name  # ~/.hermes is the default profile
+    return "hermes-core" if name in core_only else "hermes-full"
 
 
 def plan_blocks(home, blocks, core_only):
@@ -447,7 +447,7 @@ def main(argv=None):
     ap.add_argument("--apply", action="store_true", help="make the changes (default: print the plan only)")
     ap.add_argument("--blocks", action="store_true", help="also write the agent-core block into each runtime's instruction file")
     ap.add_argument("--overlay", type=Path, help="host overlay appended inside the block (private, per host)")
-    ap.add_argument("--core-only", default="", help="comma-separated Hermes profiles that get the core block without the overlay")
+    ap.add_argument("--core-only", default="", help="comma-separated Hermes profiles (\"default\" is ~/.hermes) that get the core block without the overlay")
     ap.add_argument("--keep-retired", action="store_true",
                     help="leave retired skill names in place (a host whose tooling still pins them)")
     ap.add_argument("--replace-conflicts", action="store_true",

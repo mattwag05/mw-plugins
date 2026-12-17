@@ -186,6 +186,8 @@ class SyncSkillsTest(unittest.TestCase):
         overlay = h / "overlay.md"
         overlay.write_text("## Host\nhost rule\n")
         args = (*self.args, "--blocks", "--overlay", str(overlay))
+        talia = h / ".hermes/SOUL.md"
+        talia.write_text("I am Talia.\n")
         code, out = run(*args, "--apply")
         self.assertEqual(code, 0, out)
         text = claude.read_text()
@@ -202,6 +204,9 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertTrue(theo.read_text().startswith("I am Theo.\n\n<!-- agent-core:start"))
         self.assertFalse((h / ".hermes/profiles/sage/SOUL.md").exists())
         self.assertFalse((h / ".hermes/profiles/theo/AGENTS.md").exists())
+        self.assertIn("host rule", talia.read_text())
+        run(*args, "--core-only", "theo,default", "--apply")
+        self.assertNotIn("host rule", talia.read_text(), "default names ~/.hermes")
         run(*args, "--core-only", "theo", "--apply")
         self.assertNotIn("host rule", theo.read_text())
         self.assertIn("host rule", (h / "AGENTS.md").read_text())
