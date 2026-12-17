@@ -56,7 +56,6 @@ Before delegating, check whether a handful of tool calls would do. If so, do it 
 | Judgment: design, security, subtle bugs, reviewing agents | Opus | gpt-6.1-sol, high | cloud tier |
 | Hardest, rare | Fable | gpt-6-astra, low first | cloud tier |
 
-- Run at most two subagents at once unless the human asks for more. An independent review does not count.
 - When a task sits between two tiers, pick the cheaper one.
 - If the result is clearly not good enough, re-dispatch one tier up and say you did.
 - Each time you dispatch, say in one line which model you chose and why.
