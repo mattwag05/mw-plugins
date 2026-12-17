@@ -57,6 +57,7 @@ check "lint_skill copies in sync" lint_skill_copies
 check "eval change.diff applies" eval_diffs_apply
 check "no em dashes in core" no_em_dashes
 check "check tests" python3 -m unittest discover -s tests/checks
+check "pre-push gate tests" python3 -m unittest discover -s tests/pre_push
 check "refs resolve" python3 scripts/check_refs.py
 need gitleaks "secret scan" && check "secret scan" gitleaks dir --no-banner --redact .
 
