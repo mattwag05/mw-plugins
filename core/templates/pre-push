@@ -24,7 +24,8 @@ while read -r _ref sha _rref rsha; do
     tmp=$(mktemp -d); dir=$tmp/wt
     git worktree add -q --detach "$dir" "$sha" || exit 1
   fi
-  (cd "$dir" && ./verify) >"$gitdir/verify-last.log" 2>&1 </dev/null; rc=$?
+  # Without this, git's hook variables (GIT_DIR in a linked worktree) leak into any test that makes its own repo.
+  (unset $(git rev-parse --local-env-vars); cd "$dir" && ./verify) >"$gitdir/verify-last.log" 2>&1 </dev/null; rc=$?
   [ -n "$tmp" ] && { git worktree remove --force "$dir"; rm -rf "$tmp"; }
   if [ "$rc" -eq 1 ] || [ "$rc" -gt 2 ]; then
     echo "pre-push: refused. ./verify exited $rc for $sha. Output: $gitdir/verify-last.log" >&2

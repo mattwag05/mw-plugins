@@ -76,6 +76,16 @@ class PrePush(unittest.TestCase):
         subprocess.run(["git", "init", "-q", "--bare", str(self.remote.parent / "copy.git")], check=True)
         self.assertEqual(git(self.remote, "push", "-q", "--mirror", str(self.remote.parent / "copy.git"), ok=False).returncode, 0)
 
+    def test_verify_runs_without_the_hook_git_environment(self):
+        self.commit(verify_exit=0)
+        v = self.repo / "verify"
+        v.write_text('#!/bin/sh\n[ -z "$GIT_DIR$GIT_INDEX_FILE$GIT_WORK_TREE" ]\n')  # a leaked GIT_DIR breaks tests that make repos
+        git(self.repo, "commit", "-qam", "v", "--no-verify")
+        wt = self.repo.parent / "wt"  # git exports GIT_DIR to hooks run from a linked worktree
+        git(self.repo, "worktree", "add", "-q", "-b", "side", str(wt))
+        r = git(wt, "push", "-q", "origin", "side", ok=False)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_dirty_tree_checks_the_pushed_commit_not_the_working_copy(self):
         self.commit(verify_exit=1)
         (self.repo / "verify").write_text("#!/bin/sh\nexit 0\n")  # an uncommitted fix must not count
