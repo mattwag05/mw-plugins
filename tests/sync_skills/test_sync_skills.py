@@ -60,10 +60,10 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertNotEqual((canon / "tdd/SKILL.md").read_text(), "old pocock tdd\n")
         self.assertFalse((canon / "debug/evals").exists(), "evals must not be installed")
         for rdir in (".claude/skills", ".pi/agent/skills"):
-            link = self.home / rdir / "grill"
-            self.assertTrue(link.is_symlink() and Path(os.readlink(link)) == canon / "grill", rdir)
+            link = self.home / rdir / "review"
+            self.assertTrue(link.is_symlink() and Path(os.readlink(link)) == canon / "review", rdir)
         for rdir in (".hermes/skills", ".hermes/profiles/theo/skills"):
-            self.assertTrue((self.home / rdir / "grill/SKILL.md").is_file(), rdir)
+            self.assertTrue((self.home / rdir / "review/SKILL.md").is_file(), rdir)
         self.assertFalse((self.home / ".hermes/profiles/default/skills").exists())
         backups = list((self.home / "backups").iterdir())
         self.assertEqual(len(backups), 1)
@@ -195,9 +195,9 @@ class SyncSkillsTest(unittest.TestCase):
         self.assertNotIn("host rule", text)
         root = (h / "AGENTS.md").read_text()
         self.assertIn("host rule", root)
-        self.assertIn("~/.agents/core/references/tiers.md", root)
+        self.assertIn("~/.agents/core/references/beads.md", root)
         self.assertTrue(text.rstrip().endswith("## Mine\nkeep me"))
-        self.assertTrue((h / ".agents/core/references/tiers.md").is_file())
+        self.assertTrue((h / ".agents/core/references/beads.md").is_file())
         theo = soul
         self.assertTrue(theo.read_text().startswith("I am Theo.\n\n<!-- agent-core:start"))
         self.assertFalse((h / ".hermes/profiles/sage/SOUL.md").exists())
@@ -231,7 +231,7 @@ class SyncSkillsTest(unittest.TestCase):
         with mock.patch.object(sync_skills.time, "strftime", return_value="20990101-000000"):
             self.assertEqual(run(*args, "--apply")[0], 0)
             (self.home / ".hermes/profiles/theo/SOUL.md").write_text("I am Theo, edited.\n")
-            edit(self.home / ".agents/skills/grill/SKILL.md", "edited\n")
+            edit(self.home / ".agents/skills/review/SKILL.md", "edited\n")
             self.assertEqual(run(*args, "--apply")[0], 0)
         souls = sorted(p.read_text() for p in (self.home / "backups").rglob("SOUL.md"))
         self.assertIn("I am Theo.\n", souls, "the first backup of SOUL.md must survive the second apply")
@@ -282,22 +282,22 @@ class SyncSkillsTest(unittest.TestCase):
     def test_an_own_symlink_in_hermes_becomes_a_writable_copy(self):
         canon = self.home / ".agents/skills"
         run(*self.args, "--apply")
-        link = self.home / ".hermes/skills/grill"
+        link = self.home / ".hermes/skills/review"
         shutil.rmtree(link)
-        link.symlink_to(canon / "grill")  # what earlier syncs left behind
+        link.symlink_to(canon / "review")  # what earlier syncs left behind
         code, out = run(*self.args, "--apply")
         self.assertEqual(code, 0, out)
         self.assertTrue(link.is_dir() and not link.is_symlink())
         self.assertTrue((link / "SKILL.md").stat().st_mode & 0o200)
-        self.assertTrue((canon / "grill/SKILL.md").stat().st_mode & 0o200 == 0, "canonical copy stays read-only")
+        self.assertTrue((canon / "review/SKILL.md").stat().st_mode & 0o200 == 0, "canonical copy stays read-only")
 
     def test_edited_or_deleted_seed_is_not_drift_and_resync_plans_nothing_for_hermes(self):
         run(*self.args, "--apply")
-        seeded = self.home / ".hermes/skills/grill/SKILL.md"
+        seeded = self.home / ".hermes/skills/review/SKILL.md"
         seeded.write_text("hermes upgraded this\n")
         shutil.rmtree(self.home / ".hermes/profiles/theo/skills/plan")
         for out in (run("check", *self.args)[1], run(*self.args, "--replace-conflicts")[1]):
-            self.assertNotIn(".hermes/skills/grill", out)
+            self.assertNotIn(".hermes/skills/review", out)
         self.assertEqual(run("check", *self.args)[0], 0)
         self.assertEqual(seeded.read_text(), "hermes upgraded this\n")
         run(*self.args, "--apply")
@@ -308,11 +308,11 @@ class SyncSkillsTest(unittest.TestCase):
     def test_check_detects_edits_and_broken_links(self):
         self.assertEqual(run("check", *self.args)[0], 1)  # never synced
         run(*self.args, "--apply")
-        skill = self.home / ".agents/skills/grill/SKILL.md"
+        skill = self.home / ".agents/skills/review/SKILL.md"
         edit(skill, skill.read_text() + "local edit\n")
         code, out = run("check", *self.args)
         self.assertEqual(code, 1)
-        self.assertIn("grill: edited since sync", out)
+        self.assertIn("review: edited since sync", out)
         run(*self.args, "--apply")
         (self.home / ".pi/agent/skills/plan").unlink()
         code, out = run("check", *self.args)
