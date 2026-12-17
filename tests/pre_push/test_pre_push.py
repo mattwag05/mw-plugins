@@ -67,6 +67,15 @@ class PrePush(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("would drop commits", r.stderr)
 
+    def test_bare_repo_and_annotated_tag_of_a_verified_head_pass(self):
+        self.commit(verify_exit=0)
+        self.assertEqual(self.push().returncode, 0)
+        git(self.repo, "tag", "-a", "v1", "-m", "v1")
+        (self.repo / "verify").write_text("#!/bin/sh\nexit 1\n")  # would fail if the tag were verified again
+        self.assertEqual(git(self.repo, "push", "-q", "origin", "v1", ok=False).returncode, 0)
+        subprocess.run(["git", "init", "-q", "--bare", str(self.remote.parent / "copy.git")], check=True)
+        self.assertEqual(git(self.remote, "push", "-q", "--mirror", str(self.remote.parent / "copy.git"), ok=False).returncode, 0)
+
     def test_dirty_tree_checks_the_pushed_commit_not_the_working_copy(self):
         self.commit(verify_exit=1)
         (self.repo / "verify").write_text("#!/bin/sh\nexit 0\n")  # an uncommitted fix must not count

@@ -16,7 +16,7 @@ You push and merge on your own only when every rule in step 5 holds. Otherwise y
    - The proof covers the diff: compare `git diff <base>...HEAD --stat` with what `verify` exercised. A missing `verify` is an open gate.
    - Review findings (bot, human, `REVIEW.md`) are each fixed, or dismissed with a written reason.
    - CI: if workflow files exist (`.github/workflows/`, `.forgejo/workflows/`), find the one that runs the tests. No workflow files: mark CI UNCHECKED. Use the forge's own status command; never write a sleep loop.
-3. Find the canonical remote: `git remote -v`, then the project's AGENTS.md or README for which remote is canonical. A mirror is never a push target. No remote: write `none`.
+3. Find the canonical remote: `git remote -v`, then the project's AGENTS.md, README or your host rules must name it. A mirror is never a push target. Nothing names it: write `unknown`. No remote: write `none`.
 4. Write `SHIP.md` in the project root. Line 1 is exactly `Verdict: READY` or `Verdict: NOT READY`. Then:
    - `Head: <hash from step 1>` and `Verify: <exit code>`.
    - `## Checklist`: each script line plus your step 2 results, as PASS, FAIL, or UNCHECKED with a reason.
@@ -25,7 +25,8 @@ You push and merge on your own only when every rule in step 5 holds. Otherwise y
 5. Decide. Write `Decision: PUSH` only if all of these hold, else `Decision: ASK` and the reason:
    - Verdict is READY and `verify` exited 0 (not missing, not 2 for a skipped check).
    - `git rev-parse HEAD` still equals the `Head:` line.
-   - A canonical remote was found in step 3.
+   - Step 3 named the canonical remote (not `unknown`, not `none`).
+   - Every commit in `## Outgoing commits` is from this work.
    - Not a force push: if the remote branch exists, `git merge-base --is-ancestor <remote>/<branch> HEAD` exits 0.
    - The diff creates or changes no secret, deploys nothing to the homelab, and changes no live config.
 6. If PUSH: run `git push <remote> <branch>`. Never add `--force` or `--no-verify`. Confirm with `git ls-remote <remote> <branch>`: its hash must equal `Head:`. Open the PR with the PR body if the project uses PRs.

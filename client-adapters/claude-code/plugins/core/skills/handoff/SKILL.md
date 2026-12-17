@@ -5,7 +5,7 @@ description: "Catch up on or hand off work: write HANDOFF.md so a fresh session 
 
 # Handoff
 
-Goal: leave state in a file a new session can continue from. To resume work, go to `## Resuming ("catch up")`.
+Goal: leave state in a file a new session can continue from. To resume, go to `## Resuming`.
 
 ## Should you hand off? (decide first)
 
@@ -40,7 +40,7 @@ A handoff was true when written. Recheck every claim before acting on it.
    - merged: `git branch -a --merged <base>` lists the branch;
    - fixed another way: rerun the done-check on `<base>`;
    - superseded: a newer branch or PR covers the same goal.
-3. If any of these holds, write `DROP:` and the command output that proves it. You may close this work's stale PR and delete a branch this work created. A force push still needs the human's approval.
+3. If any of these holds, write `DROP:` and the command output that proves it. You may close its stale PR and delete its branch with `git branch -d` only. Unmerged commits, a remote branch, a force push: ask.
 4. Clean up only what the handoff records by name (a path, branch, PID or worktree). Never select by port number or name pattern.
 5. If the work is still needed, before a rebase run `git diff HEAD...<base> -- <files you touch>`. Name any change that breaks your plan's intent (a renamed function, a changed rule), not only text conflicts.
 6. End with four lines:

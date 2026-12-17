@@ -307,6 +307,9 @@ LEGACY = [("<!-- homelab-policy-20260910:start -->", "<!-- homelab-policy-202609
 BLOCKS_MANIFEST = ".core-blocks.json"
 # AGENTS.md is the source; CLAUDE.md only imports it (Matt, 2026-12-17).
 POINTER_BLOCK = f"{BLOCK_START}\n\n@~/AGENTS.md\n\n{BLOCK_END}\n"
+# Hermes owns its seeded skill copies, so its block must not send it to the read-only shared ones.
+SKILL_PATH = "read the one matching `~/.agents/skills/<name>/SKILL.md`"
+HERMES_SKILL_PATH = "load the one matching skill from your own skills"
 
 
 def instruction_files(home):
@@ -373,11 +376,13 @@ def sha(text):
 
 
 def variant_for(home, f, core_only):
-    """'pointer' for CLAUDE.md, 'core' for a Hermes profile in --core-only (no host overlay), else 'full'."""
+    """'pointer' for CLAUDE.md, 'hermes-core' for a Hermes profile in --core-only (no host overlay), 'hermes-full' for other SOUL.md files, else 'full'."""
     if f == home / ".claude/CLAUDE.md":
         return "pointer"
     profiles = home / ".hermes/profiles"
-    return "core" if f.parent.parent == profiles and f.parent.name in core_only else "full"
+    if f.name != "SOUL.md":
+        return "full"
+    return "hermes-core" if f.parent.parent == profiles and f.parent.name in core_only else "hermes-full"
 
 
 def plan_blocks(home, blocks, core_only):
@@ -466,6 +471,7 @@ def main(argv=None):
             overlay = args.overlay.read_text() if args.overlay else ""
             blocks = {"full": render_block(core_dir, overlay), "core": render_block(core_dir, ""),
                       "pointer": POINTER_BLOCK}
+            blocks.update({"hermes-" + v: blocks[v].replace(SKILL_PATH, HERMES_SKILL_PATH) for v in ("full", "core")})
             core_only = {p.strip() for p in args.core_only.split(",") if p.strip()}
             bchanges = plan_blocks(home, blocks, core_only)
             print(f"agent-core block ({len(blocks['full'].split())} words; core-only {len(blocks['core'].split())}): "

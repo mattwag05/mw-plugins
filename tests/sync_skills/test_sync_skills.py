@@ -305,6 +305,10 @@ class SyncSkillsTest(unittest.TestCase):
         code, out = run(*self.args)
         self.assertEqual([l for l in out.splitlines() if "/.hermes/" in l], [], out)
 
+    def test_hermes_block_swap_still_matches_the_core_text(self):
+        core = (Path(__file__).resolve().parents[2] / "core/AGENTS.md").read_text()
+        self.assertIn(sync_skills.SKILL_PATH, core, "reword SKILL_PATH with the core, or Hermes is sent to the shared copies")
+
     def test_check_detects_edits_and_broken_links(self):
         self.assertEqual(run("check", *self.args)[0], 1)  # never synced
         run(*self.args, "--apply")

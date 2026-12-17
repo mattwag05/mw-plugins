@@ -8,8 +8,8 @@ fail() { echo "FAIL $1: $2"; fails=$((fails + 1)); }
 
 git rev-parse --git-dir >/dev/null 2>&1 || { echo "FAIL repo: not a git repository"; echo "NOT READY"; exit 1; }
 
-# 1. clean tree (SHIP.md is this skill's own output)
-dirty=$(git status --porcelain | grep -v ' SHIP.md$')
+# 1. clean tree (untracked SHIP.md, REVIEW.md, HANDOFF.md and CLOSEOUT.md are skill outputs, not changes)
+dirty=$(git status --porcelain | grep -vE '^\?\? (SHIP|REVIEW|HANDOFF|CLOSEOUT)\.md$')
 if [ -n "$dirty" ]; then
   fail tree "uncommitted changes: $(echo "$dirty" | head -5 | tr '\n' ';')"
 else

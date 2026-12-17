@@ -1,9 +1,11 @@
 #!/bin/sh
 # Global pre-push gate (install as ~/.config/git/hooks/pre-push). It makes two core rules mechanical:
-# a push needs ./verify to pass for the pushed commit, and a force push that drops remote commits is refused.
+# a push is refused when ./verify fails for the pushed commit (a skipped check only warns), and a force push
+# that drops remote commits is refused.
 # A repo with no ./verify is not checked here; the core rule (ask first) covers it.
 # The human can bypass with: git push --no-verify
 zero=0000000000000000000000000000000000000000
+[ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || exit 0  # a bare repo (mirror, backup) has nothing to verify
 top=$(git rev-parse --show-toplevel) || exit 1
 gitdir=$(git rev-parse --absolute-git-dir)
 while read -r _ref sha _rref rsha; do
@@ -12,6 +14,7 @@ while read -r _ref sha _rref rsha; do
     echo "pre-push: refused. This push would drop commits on the remote ($rsha). Fetch and rebase, or ask the human to force push." >&2
     exit 1
   fi
+  sha=$(git rev-parse "$sha^{commit}" 2>/dev/null) || continue  # an annotated tag is checked as its commit; a blob or tree tag is not
   [ "$(cat "$gitdir/verify-passed" 2>/dev/null)" = "$sha" ] && continue
   git cat-file -e "$sha:verify" 2>/dev/null || continue
   if [ "$sha" = "$(git rev-parse HEAD)" ] && [ -z "$(git status --porcelain --untracked-files=no)" ]; then
@@ -26,6 +29,7 @@ while read -r _ref sha _rref rsha; do
   if [ "$rc" -eq 1 ] || [ "$rc" -gt 2 ]; then
     echo "pre-push: refused. ./verify exited $rc for $sha. Output: $gitdir/verify-last.log" >&2
     tail -5 "$gitdir/verify-last.log" >&2
+    [ -n "$tmp" ] && echo "pre-push: it ran in a clean copy of that commit. If verify needs untracked local files, check out the commit with a clean tree and push from there." >&2
     exit 1
   fi
   [ "$rc" -eq 2 ] && echo "pre-push: warning, ./verify skipped a check for $sha (exit 2)" >&2
