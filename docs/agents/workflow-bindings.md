@@ -1,6 +1,6 @@
 # Workflow bindings
 
-Use the shared agentic development guide at `~/Projects/shared-workflows/docs/AGENTIC-WORKFLOW.md` when available. Contributor-specific server addresses belong in local instructions. Otherwise follow this repository's contribution, verification, and publication rules.
+Follow the core instructions in `core/AGENTS.md`. Contributor-specific server addresses belong in local instructions. Otherwise follow this repository's contribution, verification, and publication rules.
 
 - Default branch: `main`. Fetch and verify its ref before creating a worktree; preserve the current branch and existing worktrees.
 - Canonical remote: `origin`, the Forgejo repository (address in local instructions). GitHub `mattwag05/mw-plugins` is a one-way push mirror: never push to it.
