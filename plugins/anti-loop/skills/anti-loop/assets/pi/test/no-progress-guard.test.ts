@@ -13,8 +13,9 @@ const ALL_TOOLS = ["read", "bash", "edit", "write"];
 function harness(opts = {}) {
   const handlers = {};
   let active = [...ALL_TOOLS];
-  const log = { blocked: [], notes: [], annotated: [], continued: 0, executed: 0, aborts: 0 };
-  const ctx = { cwd: opts.cwd ?? "/home/user/Desktop", abort: () => { log.aborts += 1; } };
+  const log = { blocked: [], notes: [], notified: [], annotated: [], continued: 0, executed: 0, aborts: 0 };
+  const ctx = { cwd: opts.cwd ?? "/home/user/Desktop", abort: () => { log.aborts += 1; },
+    ui: { notify: (text, level) => log.notified.push({ text, level }) } };
   const pi = {
     on: (name, fn) => ((handlers[name] ??= []).push(fn)),
     getActiveTools: () => [...active],
@@ -119,7 +120,7 @@ test("edits that change a check's output are progress: the same check after each
     h.turn({ text: "Fixing the next case.", calls: [edit(i)] }, fixed("Successfully replaced 1 block(s)"));
     h.turn({ text: "Running tests.", calls: [bash("python3 -m pytest -q")] }, fixed(`${6 - i} failed, ${23 + i} passed in 0.12s`));
   }
-  assert.deepEqual(h.log, { blocked: [], notes: [], annotated: [], continued: 0, executed: 12, aborts: 0 });
+  assert.deepEqual(h.log, { blocked: [], notes: [], notified: [], annotated: [], continued: 0, executed: 12, aborts: 0 });
 });
 
 test("edits that leave a check's output unchanged are flagged at 3 and stop the run at 5", () => {
@@ -136,7 +137,7 @@ test("edits that leave a check's output unchanged are flagged at 3 and stop the 
 test("a silent tool-only streak gets one status prompt; a long no-progress stretch gets one steer", () => {
   const h = harness();
   for (let i = 0; i < 6; i++) h.turn({ calls: [bash(`ls dir${i}`)] }, fixed(`listing number ${i} with enough text`));
-  assert.equal(h.log.notes.filter((n) => /Status check/.test(n)).length, 1);
+  assert.equal(h.log.notified.filter((n) => /still working/.test(n.text)).length, 1);
   // Cycle through old outputs with new commands: every result is repeated evidence, none is new.
   for (let i = 0; i < 12; i++) h.turn({ text: "Checking again.", calls: [bash(`cat g${i}`)] }, fixed(`listing number ${i % 6} with enough text`));
   assert.equal(h.log.continued, 0);
@@ -211,13 +212,31 @@ test("second session, repeated rm of files in the home directory: annotated on t
   assert.match(h.log.blocked[0].decision.reason, /deletes or overwrites .*outside the project, and has already done so 2 times/);
 });
 
-test("a status request ignored once makes silent tool calls wait for a status line", () => {
+test("a Labyrinth-style streak of silent diagnostics runs without status blocks", () => {
   const h = harness();
-  for (let i = 0; i < 7; i++) h.turn({ calls: [bash(`ls dir${i}`)] }, fixed(`listing number ${i} with enough text`));
-  h.turn({ calls: [bash("ls next")] }, fixed("unreachable output text here"));
-  assert.match(h.log.blocked.at(-1).decision.reason, /asked for a status line and this message has none/);
-  h.turn({ text: "Listings look fine; checking the next directory.", calls: [bash("ls next")] }, fixed("a listing that is new to the guard"));
-  assert.equal(h.log.blocked.length, 1, "a message with prose runs again");
+  for (let i = 0; i < 30; i++) {
+    h.turn({ calls: [bash(`check-room ${i}`)] }, fixed(`Distinct diagnostic for room ${i}`));
+  }
+  assert.equal(h.log.executed, 30);
+  assert.equal(h.log.blocked.length, 0);
+  assert.equal(h.log.notified.filter((n) => /still working/.test(n.text)).length, 1);
+});
+
+test("the duplicate block and explanation identify the call and show the end of a long trace", () => {
+  const h = harness();
+  const cmd = bash("python3 playtest.py");
+  const trace = "Starting scripted walk\n" + "movement frame\n".repeat(100) +
+    "Entrance -> Corridor_A -> Chamber_B\nHeart claimed: False";
+  h.turn({ calls: [{ ...cmd, id: "first" }] }, fixed(trace));
+  h.turn({ calls: [{ ...cmd, id: "last-executed" }] }, fixed(trace));
+  h.turn({ calls: [cmd] }, fixed("unreachable"));
+  h.turn({ calls: [cmd] }, fixed("unreachable"));
+  for (const message of [h.log.blocked[0].decision.reason, h.log.notes.at(-1)]) {
+    assert.match(message, /bash.*last-executed/);
+    assert.match(message, /Entrance -> Corridor_A -> Chamber_B\nHeart claimed: False/);
+  }
+  assert.equal(h.log.executed, 2);
+  assert.equal(h.log.continued, 1);
 });
 
 test("edits and writes that change nothing are not progress", () => {
@@ -251,21 +270,17 @@ test("pipeline parsing keeps quoted pipes and || intact, and strips only trailin
 const voxel = JSON.parse(readFileSync(new URL("./voxel-forest-20261019.json", import.meta.url)));
 const voxelResults = new Map(voxel.filter((e) => e.kind === "result").map((e) => [e.id, e]));
 
-test("third session (voxel world): status-line enforcement never stops a run, and lets a silent call through after 2 blocks", () => {
+test("third session (voxel world): status reminders never block tool calls", () => {
   const h = harness();
-  let blockedInARow = 0, maxInARow = 0;
   for (const e of voxel) {
     if (e.kind === "user") { h.emit("agent_end", { messages: [] }); continue; }
     if (e.kind !== "assistant") continue;
-    const before = h.log.blocked.length;
     h.turn(e, (call, id) => voxelResults.get(id) ?? { text: "" });
-    blockedInARow = h.log.blocked.length > before ? blockedInARow + 1 : 0;
-    maxInARow = Math.max(maxInARow, blockedInARow);
   }
-  // v3 stopped this session twice with "You kept calling tools without the status line".
   assert.equal(h.log.continued, 0);
-  assert.ok(h.log.blocked.length > 0, "silent calls are still blocked");
-  assert.ok(maxInARow <= LIMITS.proseBlocksMax, `at most ${LIMITS.proseBlocksMax} blocks in a row, saw ${maxInARow}`);
+  assert.ok(h.log.notified.some((n) => /still working/.test(n.text)));
+  assert.ok(!h.log.notes.some((note) => /still working|Status check/.test(note)), "the reminder goes to the user, not the model");
+  assert.ok(!h.log.blocked.some(({ decision }) => /status line/.test(decision.reason)));
 });
 
 // A real project directory, so file snapshots see what bash commands change.
@@ -321,4 +336,53 @@ test("a stop's explanation asks what is still unverified", () => {
   const h = harness();
   for (let i = 0; i < 4; i++) h.turn({ calls: [bash(`probe ${i}`)] }, fixed("real work for 22 commands: 0.001s"));
   assert.match(h.log.notes.at(-1), /\(4\) what you have not verified/);
+});
+
+// Streams `text` into one assistant text block in small deltas, as Pi does.
+function stream(h, text, step = 40) {
+  const message = { role: "assistant", content: [{ type: "text", text: "" }] };
+  h.emit("message_start", { message });
+  for (let i = 0; i < text.length; i += step) {
+    message.content[0].text = text.slice(0, i + step);
+    h.emit("message_update", { message, assistantMessageEvent: { type: "text_delta", contentIndex: 0 } });
+  }
+  return message;
+}
+const passage = Array.from({ length: 60 }, (_, i) => `word${i}`).join(" ");
+
+test("prose that repeats one passage three times stops generation once and tells the user", () => {
+  const h = harness();
+  const message = stream(h, `${passage}\n${passage}\n${passage}\n${passage}\n${passage}`);
+  assert.equal(h.log.aborts, 1, "aborts once, not on every later delta");
+  assert.equal(h.log.notified.filter((n) => /repeated prose/.test(n.text)).length, 1);
+  assert.equal(h.log.notified[0].level, "warning");
+  assert.equal(h.turn({ text: message.content[0].text }, fixed("")), undefined, "the stopped turn adds no notes");
+});
+
+test("a passage said twice, or repeated inside a code fence or blockquote, does not stop generation", () => {
+  const quoted = passage.split(" ").map((w, i) => (i % 10 ? w : `\n> ${w}`)).join(" ");
+  for (const text of [
+    `${passage}\n${passage}`,
+    `Log:\n\`\`\`\n${passage}\n${passage}\n${passage}\n\`\`\`\nThat is the output.`,
+    `Still streaming:\n~~~\n${passage}\n${passage}\n${passage}`,
+    `${quoted}\n${quoted}\n${quoted}`,
+  ]) {
+    const h = harness();
+    stream(h, text);
+    assert.equal(h.log.aborts, 0, text.slice(0, 30));
+  }
+});
+
+test("after a stream stop, the next agent run is watched again", () => {
+  const h = harness();
+  stream(h, `${passage} ${passage} ${passage} ${passage}`);
+  h.emit("agent_end", {});
+  stream(h, `${passage} ${passage} ${passage} ${passage}`);
+  assert.equal(h.log.aborts, 2);
+});
+
+test("stable() ignores Python object ids in the two debug lines seen in the voxel session", () => {
+  assert.equal(stable("Actual dict value id: 4391234567\nw.facing id: 4391230001"),
+    stable("Actual dict value id: 4400000000\nw.facing id: 4400000001"));
+  assert.notEqual(stable("count: 41"), stable("count: 42"));
 });

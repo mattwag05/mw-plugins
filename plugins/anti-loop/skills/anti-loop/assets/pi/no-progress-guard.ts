@@ -22,8 +22,7 @@ export const LIMITS = {
   editStopAt: 5,        // ...and more -> stop
   sideEffectBlockAt: 2, // runs that delete/overwrite paths outside the project -> block the next
   budgetCalls: [10, 20, 30], // calls with no progress -> steer, steer again, stop
-  toolOnlyTurns: 6,     // assistant turns with tool calls and no prose -> ask for a status line
-  proseBlocksMax: 2,    // calls blocked for a missing status line before letting one through
+  toolOnlyTurns: 6,     // assistant turns with tool calls and no prose -> notify the user
   shrinkRatio: 0.7,     // a file that drops below 70% of its size...
   shrinkBytes: 2000,    // ...and loses at least this much gets flagged
   snapshotFiles: 8,     // files compared per bash call
@@ -41,12 +40,45 @@ const sha = (value) => createHash("sha256").update(value).digest("hex");
 const normalize = (input) => JSON.stringify(input ?? {}).replace(/\\n|\\t|\s+/g, " ").replace(/ +/g, " ");
 const squash = (text) => text.replace(/\s+/g, " ").trim();
 const textOf = (content) => (content ?? []).filter((p) => p.type === "text").map((p) => p.text).join("\n");
-const excerpt = (text) => (text.length > 300 ? `${text.slice(0, 300)}…` : text).trim();
+const excerpt = (text) => (text.length > 600
+  ? `${text.slice(0, 300).trimEnd()}\n…\n${text.slice(-300).trimStart()}` : text).trim();
 const proseOf = (message) => (message?.role === "assistant" && Array.isArray(message.content) ? message.content : [])
   .filter((p) => p.type === "text").map((p) => p.text).join("").trim();
 const EXPLAIN = "Answer the user in plain text: (1) what you were trying to learn, (2) what the repeated output already tells you, " +
   "(3) the concrete change or different check you would make next, or what blocks you, and (4) what you have not verified. " +
   "Do not claim a fix works unless a result above shows it. Do not ask to rerun the command.";
+const STREAM_STOP = "No-progress guard stopped generation after repeated prose. Continue with a new check or a concrete change.";
+const STREAM_SCAN_CHARS = 128;
+const STREAM_WINDOW_WORDS = 512;
+const STREAM_PASSAGE_WORDS = 48;
+
+function repeatedProse(text) {
+  // Exclude Markdown blockquotes and fenced code, including a fence still streaming.
+  let fence = "";
+  const prose = [];
+  for (const line of text.split("\n")) {
+    if (fence) {
+      const closing = line.match(/^ {0,3}(`{3,}|~{3,})[ \t\r]*$/)?.[1];
+      if (closing?.[0] === fence[0] && closing.length >= fence.length) fence = "";
+      continue;
+    }
+    const opening = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+    if (opening) fence = opening;
+    else if (!/^ {0,3}>/.test(line)) prose.push(line);
+  }
+
+  const words = (prose.join(" ").match(/[\p{L}\p{N}_.+-]+/gu) ?? []).slice(-STREAM_WINDOW_WORDS);
+  const passages = new Map();
+  for (let i = 0; i + STREAM_PASSAGE_WORDS <= words.length; i++) {
+    const key = words.slice(i, i + STREAM_PASSAGE_WORDS).join(" ");
+    const prior = passages.get(key);
+    if (prior && i - prior.start < STREAM_PASSAGE_WORDS) continue;
+    if (prior?.count === 2) return true;
+    passages.set(key, { start: i, count: (prior?.count ?? 0) + 1 });
+  }
+  return false;
+}
+
 // Commands that write files; used only to word the note when a write changed nothing.
 const WRITE_HINT = /writeFileSync|writeFile\(|\.write_text\(|open\([^)]*['"][wa]|\bsed\s+-i|\bperl\s+-[a-z]*i|\btee\b|[^0-9&>]>>?\s*[\w./]/;
 
@@ -56,7 +88,8 @@ export function stable(text) {
     .replace(/\[\d+:\d+:\d{4}\/\d{6}\.\d+:/g, "[")             // Chromium log prefix pid:tid:date/time
     .replace(/\((?:node|pid):\d+\)/g, "(pid)")
     .replace(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/g, "<time>")
-    .replace(/\b0x[0-9a-f]{8,}\b/gi, "0x<addr>");
+    .replace(/\b0x[0-9a-f]{8,}\b/gi, "0x<addr>")
+    .replace(/^((?:Actual dict value id|w\.facing id): )\d+$/gm, "$1<addr>");
 }
 
 // Project files a command or tool input names, resolved and limited to the working directory.
@@ -103,7 +136,7 @@ function compare(before) {
   }
   return { changed, shrunk };
 }
-const STATUS = "Status check: before your next tool call, write one line saying what the last results showed and what you will do next.";
+const STATUS = "Pi is still working through tool calls.";
 const note = (content, customType = "no-progress-guard") => ({ type: "custom_message", customType, content, display: true });
 
 // Splits a shell command on top-level pipes, ignoring quoted text and `||`.
@@ -150,14 +183,16 @@ export function outsideTargets(command, cwd) {
 }
 
 export default function noProgressGuard(pi) {
-  let calls;            // exact call hash -> { result, count }
+  let calls;            // exact call hash -> { result, count, toolCallId, excerpt, blocked? }
   let results;          // result hash -> { count, excerpt }
   let producers;        // producing command hash -> { runs, views: Set, blocked }
   let sinceProgress, budgetLevel;
   const checks = new Map();      // exact bash call hash -> { result, epoch, ineffective }; survives edits
   const sideEffects = new Map(); // outside-target list -> runs
   let epoch = 0;                 // count of edits/writes that changed a file
-  let toolOnlyStreak, statusAsked, statusIgnored, requireProse, lastProse, proseBlocks;
+  let toolOnlyStreak, statusAsked;
+  let streamAborted = false;
+  const scannedText = new Map();
   let pendingExplain;   // reason string once a hard stop fires
   let lastStop;         // evidence carried into the next user prompt
   let savedTools = null;
@@ -179,12 +214,10 @@ export default function noProgressGuard(pi) {
     sideEffects.clear();
     toolOnlyStreak = 0;
     statusAsked = false;
-    statusIgnored = 0;
-    requireProse = false;
-    lastProse = true;
-    proseBlocks = 0;
     pendingExplain = null;
     lastStop = null;
+    streamAborted = false;
+    scannedText.clear();
     restoreTools();
   };
   const disableTools = () => {
@@ -200,30 +233,31 @@ export default function noProgressGuard(pi) {
     .filter((r) => r.count >= 2)
     .map((r) => `- seen ${r.count}x: ${r.excerpt}`)
     .join("\n");
-  const stop = (why) => {
-    pendingExplain = why;
-    lastStop = `${why}\nOutputs you already have:\n${evidence() || "(none recorded)"}`;
+  const stop = (why, details) => {
+    pendingExplain = details ? `${why}\n${details}` : why;
+    lastStop = details ? pendingExplain : `${why}\nOutputs you already have:\n${evidence() || "(none recorded)"}`;
   };
   const block = (event, reason, hard = false) => {
     blockedIds.add(event.toolCallId);
     return hard ? { block: true, terminate: true, reason } : { block: true, reason };
   };
-  const sawProse = () => {
-    statusAsked = false;
-    statusIgnored = 0;
-    requireProse = false;
-    proseBlocks = 0;
-  };
-
   resetSession();
-  // Deliberately no agent_start reset: a follow-up like "What happened?" must not re-arm reruns.
+  // Deliberately no agent_start reset of repeat history. A follow-up must not re-arm reruns.
   pi.on("session_start", resetSession);
 
-  // Fires once the assistant message is complete, before its tool calls run.
-  pi.on("message_end", (event) => {
-    if (event.message?.role !== "assistant") return;
-    lastProse = proseOf(event.message).length >= LIMITS.minProseChars;
-    if (lastProse) sawProse();
+  pi.on("message_start", () => scannedText.clear());
+  pi.on("message_update", (event, ctx) => {
+    const update = event.assistantMessageEvent;
+    if (streamAborted || typeof ctx?.abort !== "function" ||
+        event.message?.role !== "assistant" || update?.type !== "text_delta") return;
+    const block = event.message.content[update.contentIndex];
+    if (block?.type !== "text" ||
+        block.text.length - (scannedText.get(update.contentIndex) ?? 0) < STREAM_SCAN_CHARS) return;
+    scannedText.set(update.contentIndex, block.text.length);
+    if (!repeatedProse(block.text)) return;
+    streamAborted = true;
+    ctx.ui?.notify?.(STREAM_STOP, "warning");
+    ctx.abort();
   });
 
   pi.on("tool_call", (event, ctx) => {
@@ -233,26 +267,17 @@ export default function noProgressGuard(pi) {
       if (++pausedBlocks > 2) ctx?.abort?.();
       return block(event, `Tools are paused by the no-progress guard. ${EXPLAIN}`, true);
     }
-    if (requireProse && !lastProse) {
-      // Status lines are for legibility, not loop control: never stop a run over them.
-      if (++proseBlocks > LIMITS.proseBlocksMax) {
-        sawProse();
-      } else {
-        return block(event, "Blocked: the guard asked for a status line and this message has none. " +
-          "Write one line saying what the last results showed and what you will do next, then call the tool in that same message.");
-      }
-    }
-
     const prior = calls.get(sha(`${event.toolName}:${normalize(event.input)}`));
     if (prior && prior.count >= LIMITS.rerunBlockAfter) {
-      const shown = results.get(prior.result)?.excerpt ?? "";
+      const details = `Last executed ${event.toolName} call (${prior.toolCallId}) returned the same output ${prior.count} times.\n` +
+        (prior.excerpt || "(no text output)");
       if (prior.blocked) {
-        stop(`You retried a blocked ${event.toolName} call.`);
-        return block(event, `Blocked again. Tools are paused. ${EXPLAIN}`, true);
+        stop(`You retried a blocked ${event.toolName} call.`, details);
+        return block(event, `Blocked again. Tools are paused.\n${details}\n${EXPLAIN}`, true);
       }
       prior.blocked = true;
-      return block(event, `Blocked without running: this exact ${event.toolName} call already returned the same output ${prior.count} times:\n${shown}\n` +
-        "Rerunning it cannot tell you anything new. In one sentence, say what that output means, then make a code change, run a different check, or tell the user what blocks you.");
+      return block(event, `Blocked without running. ${details}\n` +
+        "Use the result you already have to make a code change, run a different check, or explain what blocks you.");
     }
 
     const command = event.toolName === "bash" ? event.input?.command : null;
@@ -327,7 +352,11 @@ export default function noProgressGuard(pi) {
     const callKey = sha(`${event.toolName}:${normalize(event.input)}`);
     const resultKey = sha(JSON.stringify([event.toolName, Boolean(event.isError), stable(text)]));
     const call = calls.get(callKey);
-    calls.set(callKey, { result: resultKey, count: call?.result === resultKey ? call.count + 1 : 1 });
+    const shown = excerpt(text);
+    calls.set(callKey, {
+      result: resultKey, count: call?.result === resultKey ? call.count + 1 : 1,
+      toolCallId: event.toolCallId, excerpt: shown,
+    });
 
     let rerunProducer = false;
     if (typeof command === "string") {
@@ -372,11 +401,11 @@ export default function noProgressGuard(pi) {
       budgetLevel = 0;
     }
     if (text.length < LIMITS.minResultChars) {
-      if (!seen) results.set(resultKey, { count: 1, excerpt: excerpt(text) });
+      if (!seen) results.set(resultKey, { count: 1, excerpt: shown });
       return annotate();
     }
     const count = (seen?.count ?? 0) + 1;
-    results.set(resultKey, { count, excerpt: excerpt(text) });
+    results.set(resultKey, { count, excerpt: shown });
     if (count >= LIMITS.resultStopAt) {
       stop(`The same ${event.toolName} output came back ${count} times, from differently worded calls.`);
       notes.push(`This output has now appeared ${count} times. Tools are paused. ${EXPLAIN}`);
@@ -386,15 +415,13 @@ export default function noProgressGuard(pi) {
     return annotate();
   });
 
-  pi.on("turn_end", (event) => {
+  pi.on("turn_end", (event, ctx) => {
+    if (streamAborted) return;
     const entries = [];
     const parts = event.message?.role === "assistant" && Array.isArray(event.message.content) ? event.message.content : [];
     const usedTools = parts.some((p) => p.type === "toolCall");
     const hasProse = proseOf(event.message).length >= LIMITS.minProseChars;
     toolOnlyStreak = usedTools && !hasProse ? toolOnlyStreak + 1 : 0;
-    if (hasProse) sawProse();
-    // One ignored status request is enough: from then on, tool calls need a status line.
-    else if (statusAsked && usedTools) requireProse = ++statusIgnored >= 1;
 
     if (!pendingExplain && sinceProgress >= LIMITS.budgetCalls[budgetLevel]) {
       budgetLevel += 1;
@@ -407,14 +434,13 @@ export default function noProgressGuard(pi) {
       pendingExplain = null;
       disableTools();
       return {
-        entries: [note(`No-progress guard: ${why} Tools are off for this reply.\n${EXPLAIN}`)],
+        entries: [note(`No-progress guard: ${why}\nTools are off for this reply.\n${EXPLAIN}`)],
         continue: true,
       };
     }
-    if (toolOnlyStreak >= LIMITS.toolOnlyTurns) {
-      toolOnlyStreak = 0;
+    if (!statusAsked && toolOnlyStreak >= LIMITS.toolOnlyTurns) {
       statusAsked = true;
-      entries.push(note(STATUS));
+      ctx?.ui?.notify?.(STATUS, "info");
     }
     if (entries.length) return { entries };
   });
@@ -436,8 +462,12 @@ export default function noProgressGuard(pi) {
 
   // agent_end exists on every Pi release; agent_settled only on newer ones.
   const settle = () => {
+    streamAborted = false;
+    scannedText.clear();
     restoreTools();
     pendingExplain = null;
+    toolOnlyStreak = 0;
+    statusAsked = false;
   };
   pi.on("agent_end", settle);
   pi.on("agent_settled", settle);

@@ -7,7 +7,7 @@ description: >-
   "are you stuck?" or says "you're looping". Also use when setting up an agent on a small or
   local model, where repeated identical calls are the most common failure.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Anti-loop
@@ -41,7 +41,7 @@ Prose rules reduce loops but cannot prevent them. `assets/pi/no-progress-guard.t
 
 | Trigger | Action |
 | --- | --- |
-| An exact call (whitespace-normalized) already returned the same output twice | Block the third run and quote the output it already returned |
+| An exact call (whitespace-normalized) already returned the same output twice | Block the third run, name the earlier call and quote the start and end of the output it already returned |
 | The same output (20+ characters) seen 3 times from any calls | Annotate the result: rewording will not change it; the 4th stops the run |
 | One command rerun only to view other parts of its output (`\| sed -n`, `head`, `tail`, `grep`, `wc`) | Annotate at 3 runs (save it to a file once), block after 6, stop on retry |
 | 5 edits in a row that leave a check's output unchanged | Annotate at 3 (read the failing assertion first), stop at 5 |
@@ -49,7 +49,8 @@ Prose rules reduce loops but cannot prevent them. `assets/pi/no-progress-guard.t
 | An edit, write or bash command that changes nothing in the files it targets or names | Annotate it; a scripted write that changed nothing is called out (its pattern probably missed) |
 | A file that loses over 30% of its size (and 2 KB) in one call | Annotate: check the edit did not delete code |
 | 10, 20 and 30 calls with no file change and no new evidence | Steer, steer again, stop |
-| 6 assistant turns with tool calls and no prose | Ask for a status line; if ignored once, block up to 2 silent calls, then let one through |
+| 6 assistant turns with tool calls and no prose | Show the user one "still working" notice per agent run; nothing is sent to the model and no tool is blocked |
+| Streamed prose repeats one 48-word passage 3 times within the last 512 words (fenced code and blockquotes ignored) | Stop generation and tell the user |
 | A stop | Pause tools and request a text-only explanation that says what is still unverified |
 | A question from the user after a stop | Answer with tools off, with the repeated outputs in context |
 
