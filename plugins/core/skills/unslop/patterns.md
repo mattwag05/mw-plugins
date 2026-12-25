@@ -1,6 +1,6 @@
 # Patterns to find and fix
 
-Read this when editing existing prose. Each line gives the tell, then the fix.
+Read this when editing, or when writing as a person. Each line gives the tell, then the fix.
 
 ## Content
 - Significance inflation ("pivotal moment", "testament to", "evolving landscape", "setting the stage"): state what happened.
@@ -46,6 +46,15 @@ Read this when editing existing prose. Each line gives the tell, then the fix.
 - A first sentence that announces what comes next ("Let me...", "I'll..."): delete it and start with the answer.
 - Empty hedges ("perhaps", "could possibly"): delete. Keep a hedge that carries real uncertainty.
 - Voice: use "I" where it fits, and say so when a reaction is mixed ("fast, but the setup is fiddly").
+- On a list, card, or summary, lead with the action, then the reason.
+
+## Emails and messages sent as a person
+- The same tag on every list line ("already approved", "new request"): explain the default once above the list and mark only the exceptions.
+- Two actions mixed in one list or sentence (remove these, keep those): give each action its own list, the main ask first and the resulting state second.
+- An item next to a change that could be caught up in it: say outright that it stays ("but please keep Friday the 15th").
+- Stiff courtesy ("Would you mind", "This is the time off I'm hoping for"): ask the way the sender asks, such as "Can you please" or "when you get a chance". One softener per ask.
+- Certainty about something the reader keeps the record of ("my balance stays above zero"): keep the sender's own hedge ("from my understanding"). That hedge is real, so the empty-hedge rule does not apply.
+- Loaded words for a neutral fact ("the sheet charges that day"): say what the record shows ("the sheet has it down as").
 
 ## Patient-facing or customer-facing text
 - Keep it lean: shortest natural phrasing, no redundant opener, no re-explaining a result just stated, no packed follow-up or next-step logistics. The full rule is in patient-education-handout.
