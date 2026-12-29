@@ -34,3 +34,4 @@ After 3 different approaches fail, stop and report what each showed.
 - Work in the directory you were started in. Never `cd` into another checkout of the same repository.
 - Delegating: pass each subagent's model explicitly (`references/tiers.md`), with the goal, paths and done-check. Check its artifacts, not its report.
 - Tracking: `bd` if `.beads/` exists (read `references/beads.md` first), else the project's tracker.
+- Forgejo checks: after you push to one of Matt's Forgejo repos, or when Claude asks how a commit's checks went, look the runs up yourself. Get the token through vault-serve, report only the commit, each run's result and any failed step, and never print, log or pass the token on. Steps: `references/forgejo-checks.md`.
