@@ -1,6 +1,6 @@
 # Skill evals
 
-A core skill joins the core only when its evals pass on Qwen3.8-27B, the floor model for every skill. Rerun the evals after you edit a skill or change models.
+The core admission check requires the designated Qwen3.8-27B baseline. Confirm its exact provider and model before running the cases. If it is missing, report the check as blocked. A different checkpoint needs explicit approval as a replacement. Rerun the evals after a skill or model change.
 
 ## Layout
 
@@ -17,14 +17,21 @@ The `check` script gets two environment variables: `EVAL_TRANSCRIPT` (the agent'
 ## Run
 
 ```bash
-python3 scripts/eval_skill.py <skill-dir> --runs 3
+python3 scripts/eval_skill.py "${SKILL_DIR:?set the skill directory}" --runs 3 \
+  --model "${EVAL_MODEL:?set the verified provider/model}"
 ```
 
-By default the runner calls `pi -p` and loads only the skill under test, with no context files, extensions, or MCP. It also tells the model which `SKILL.md` to read, because the 27B model often skips a skill that only its description advertises. That is why the loop in the agent core names the skill to read. `--no-hint` drops that line, to test routing on its own. The runner also loads the anti-loop no-progress guard, as production Pi does. Without it, the 27B model once repeated a single tool call more than 150 times until the run timed out. `--no-guard` turns it off. `--model` picks the model, `--case` picks a single case, and `--agent-cmd` swaps in another agent. A case passes only when every run passes. Small models vary from run to run, so use `--runs 3` before a skill joins the core.
+Set `SKILL_DIR` to the directory under test and `EVAL_MODEL` to the verified provider and model. Omitting `--model` uses Pi’s configured default, which may route to a cloud provider. Verify the endpoint before sending a fixture. Keep private data out of fixtures.
+
+The standard run uses `pi -p` with the skill under test and the no-progress guard. It excludes context files, other skills, discovered extensions and MCP. Every case must pass all three runs.
+
+- Use `--case` for one case or `--agent-cmd` for a different agent.
+- `--no-hint` omits the instruction to open the skill. `--routing` also loads global instructions and installed skills.
+- `--no-guard` disables repeated-call protection. Keep the guard on for routine checks.
 
 ## Writing good cases
 
 - Check the step that only the skill would cause. A model with no skill loaded must fail the check. Prove this once with a control run (see `tests/eval_skill/no_skill_agent.sh`).
 - Include at least one case that must fail, to prove the check can tell good output from bad.
 - Checks must be deterministic: compare files, exit codes, or exact strings. Never ask a model to grade the result.
-- Put deterministic steps in commands. In the first fixture run, the 27B model reversed `lantern` by hand and got it wrong. With `rev` named in the skill, it passed 3 of 3.
+- Use a command for deterministic work, such as `rev` to reverse text.

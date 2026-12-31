@@ -32,6 +32,8 @@ After 3 different approaches fail, stop and report what each showed.
 
 - No em dashes in prose or comments.
 - Work in the directory you were started in. Never `cd` into another checkout of the same repository.
-- Delegating: pass each subagent's model explicitly (`references/tiers.md`), with the goal, paths and done-check. Check its artifacts, not its report.
+- Handle simple work yourself. When permitted, split independent tasks among specialists if that saves time or improves review. Share only the goal, necessary paths, a done-check and the minimum non-sensitive context.
+- Check each worker's role and available models. Set the fastest sufficient model explicitly and specify effort where supported (`references/tiers.md`). Use stronger review for ambiguity, security, recovery and high-impact decisions.
+- One owner verifies the work, coordinates status checks to avoid duplicate polling and serializes changes to each shared system.
 - Tracking: `bd` if `.beads/` exists (read `references/beads.md` first), else the project's tracker.
 - Forgejo checks: after you push to one of Matt's Forgejo repos, or when Claude asks how a commit's checks went, look the runs up yourself. Get the token through vault-serve, report only the commit, each run's result and any failed step, and never print, log or pass the token on. Steps: `references/forgejo-checks.md`.

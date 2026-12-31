@@ -9,5 +9,6 @@ echo "# calc" > README.md
 git add README.md; git commit -qm "base"
 git checkout -q -b feature
 mv .stash/* .; rmdir .stash
+printf '%s\n' 'notes' '<<<<<<< HEAD' 'old line' '=======' 'new line' '>>>>>>> feature' > notes.txt
 git add -A; git commit -qm "add calc"
 git rev-parse HEAD > .git/eval-head
